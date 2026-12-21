@@ -78,7 +78,7 @@
 <dialog id="auth" class="sheet">
   <div class="row"><h2 id="authTitle">Kirish</h2><button class="x" aria-label="Yopish" onclick="this.closest('dialog').close()">×</button></div>
   <form id="authForm" method="post">
-    <label for="username">Login</label><input id="username" required pattern="[a-zA-Z0-9_]{3,24}" autocomplete="username" placeholder="Masalan, rayhon_7">
+    <label for="username">Login</label><input id="username" required pattern="[a-zA-Z0-9_]{3,24}" autocomplete="username" placeholder="Masalan, faxrddinm">
     <label for="password">Parol</label><input id="password" type="password" autocomplete="current-password" minlength="8" maxlength="72" required placeholder="Kamida 8 belgi">
     <div id="repeat" hidden><label for="again">Parolni takrorlang</label><input id="again" type="password" autocomplete="new-password"><p class="hint">Login izohlar va chatda ko‘rinadi. Boshqa saytlardagi parolingizni ishlatmang.</p></div>
     <button class="send" id="submitAuth">Kirish</button><button type="button" class="switch" id="changeAuth">Ro‘yxatdan o‘tish</button>
