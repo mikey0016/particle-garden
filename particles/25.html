@@ -7,7 +7,7 @@
 <title>knight-2</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:zoom-in}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 </style>
 </head>
 <body>
@@ -341,13 +341,18 @@ const bind = b => {
   gl.enableVertexAttribArray(aD); gl.vertexAttribPointer(aD, 4, gl.FLOAT, false, s, 28);
 };
 
-// Zoom-only controls (wheel, pinch zoom, +/- keys, double-click/R reset, Space pause) — NO rotation!
-let t = 0, last = performance.now(), paused = false, zoom = 1, zoomT = 1, F = 1;
+// Smooth drag-to-rotate + zoom controls (keeps full-screen composition gorgeous!)
+let t = 0, last = performance.now(), paused = false;
+let yaw = 0, pitch = 0, yawT = 0, pitchT = 0, vx = 0, vy = 0, userMoved = false;
+let drag = null, zoom = 1, zoomT = 1, F = 1;
 const pts = new Map(); let pinchDist = 0;
+cv.style.cursor = 'grab';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; if (reduce) t = 8;
 cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture?.(e.pointerId);
   pts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pts.size === 2) { const a = [...pts.values()]; pinchDist = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]); }
+  if (pts.size === 1) { drag = [e.clientX, e.clientY]; vx = 0; vy = 0; cv.style.cursor = 'grabbing'; }
+  else if (pts.size === 2) { const a = [...pts.values()]; pinchDist = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]); drag = null; }
 });
 cv.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return;
@@ -355,17 +360,24 @@ cv.addEventListener('pointermove', e => {
   if (pts.size === 2) {
     const a = [...pts.values()]; const d = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]);
     if (pinchDist > 5) zoomT = clamp(zoomT * (d / pinchDist), 0.72, 2.8);
-    pinchDist = d;
+    pinchDist = d; return;
   }
+  if (!drag) return;
+  const dx = (e.clientX - drag[0]) / Math.min(innerWidth, innerHeight);
+  const dy = (e.clientY - drag[1]) / Math.min(innerWidth, innerHeight);
+  drag = [e.clientX, e.clientY];
+  yawT = clamp(yawT + dx * 2.4, -0.95, 0.95);
+  pitchT = clamp(pitchT + dy * 1.8, -0.58, 0.58);
+  vx = dx * 1.6; vy = dy * 1.2; userMoved = true;
 });
-const endPt = e => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; };
+const endPt = e => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; if (pts.size === 0) { drag = null; cv.style.cursor = 'grab'; } };
 cv.addEventListener('pointerup', endPt);
 cv.addEventListener('pointercancel', endPt);
-cv.addEventListener('dblclick', () => { zoomT = 1; t = 0; paused = false; });
+cv.addEventListener('dblclick', () => { yawT = 0; pitchT = 0; zoomT = 1; vx = 0; vy = 0; userMoved = false; t = 0; paused = false; });
 addEventListener('wheel', e => { e.preventDefault(); zoomT = clamp(zoomT * Math.exp(-e.deltaY * 0.0014), 0.72, 2.8); }, { passive: false });
 addEventListener('keydown', e => {
   if (e.code === 'Space') { paused = !paused; e.preventDefault(); }
-  else if (e.code === 'KeyR') { zoomT = 1; t = 0; paused = false; }
+  else if (e.code === 'KeyR') { yawT = 0; pitchT = 0; zoomT = 1; vx = 0; vy = 0; userMoved = false; t = 0; paused = false; }
   else if (e.key === '+' || e.key === '=') { zoomT = clamp(zoomT * 1.18, 0.72, 2.8); }
   else if (e.key === '-') { zoomT = clamp(zoomT / 1.18, 0.72, 2.8); }
 });
@@ -399,9 +411,13 @@ function frame(now) {
   if (!paused && !reduce) t += dt;
   zoom += (zoomT - zoom) * 0.10;
 
-  // Delicate subtle cinema breathing only (NO rotation / NO drag spinning)
-  const yaw = Math.sin(t * 0.20) * 0.028;
-  const pitch = Math.sin(t * 0.15 + 1.0) * 0.012;
+  if (!drag) {
+    yawT = clamp(yawT + vx * 0.06, -0.95, 0.95);
+    pitchT = clamp(pitchT + vy * 0.06, -0.58, 0.58);
+    vx *= 0.88; vy *= 0.88;
+  }
+  yaw += (yawT + (userMoved ? 0 : Math.sin(t * 0.20) * 0.035) - yaw) * 0.10;
+  pitch += (pitchT + (userMoved ? 0 : Math.sin(t * 0.15 + 1.0) * 0.015) - pitch) * 0.10;
 
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);

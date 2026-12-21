@@ -331,12 +331,15 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-let zoom = { cur: 1.0, target: 1.0 };
+let yaw = 0, pitch = 0, yawT = 0, pitchT = 0, vx = 0, vy = 0, drag = null, userMoved = false;
 const pts = new Map(); let pinchDist = 0;
-cv.style.cursor = 'zoom-in';
+const zoom = { cur: 1.0, target: 1.0 };
+cv.style.cursor = 'grab';
 cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture?.(e.pointerId);
   pts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pts.size === 2) { const a = [...pts.values()]; pinchDist = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]); }
+  if (pts.size === 1) { drag = [e.clientX, e.clientY]; vx = 0; vy = 0; cv.style.cursor = 'grabbing'; }
+  else if (pts.size === 2) { const a = [...pts.values()]; pinchDist = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]); drag = null; }
 });
 cv.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return;
@@ -344,12 +347,17 @@ cv.addEventListener('pointermove', e => {
   if (pts.size === 2) {
     const a = [...pts.values()]; const d = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]);
     if (pinchDist > 5) zoom.target = clamp(zoom.target * (d / pinchDist), 0.72, 2.8);
-    pinchDist = d;
+    pinchDist = d; return;
   }
+  if (!drag) return;
+  const dx = (e.clientX - drag[0]) / Math.min(W, H), dy = (e.clientY - drag[1]) / Math.min(W, H);
+  drag = [e.clientX, e.clientY];
+  yawT += dx * 3.6; pitchT = clamp(pitchT + dy * 2.8, -1.42, 1.42);
+  vx = dx * 2.4; vy = dy * 2.0; userMoved = true;
 });
-const endPt = e => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; };
+const endPt = e => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; if (pts.size === 0) { drag = null; cv.style.cursor = 'grab'; } };
 cv.addEventListener('pointerup', endPt); cv.addEventListener('pointercancel', endPt);
-cv.addEventListener('dblclick', () => { zoom.target = 1; });
+cv.addEventListener('dblclick', () => { yawT = 0; pitchT = 0; zoom.target = 1; vx = 0; vy = 0; userMoved = false; });
 addEventListener('wheel', e => {
   e.preventDefault();
   zoom.target = clamp(zoom.target * Math.exp(-e.deltaY * 0.0014), 0.72, 2.8);
@@ -358,7 +366,7 @@ addEventListener('wheel', e => {
 let paused = false, t = 0, last = performance.now();
 addEventListener('keydown', e => {
   if (e.key === ' ') { paused = !paused; e.preventDefault(); }
-  else if (e.code === 'KeyR') { zoom.target = 1; }
+  else if (e.code === 'KeyR') { yawT = 0; pitchT = 0; zoom.target = 1; userMoved = false; }
   else if (e.key === '+' || e.key === '=') { zoom.target = clamp(zoom.target * 1.18, 0.72, 2.8); }
   else if (e.key === '-') { zoom.target = clamp(zoom.target / 1.18, 0.72, 2.8); }
 });
@@ -366,9 +374,10 @@ addEventListener('keydown', e => {
 window.__SCENE_READY = false;
 function frameLoop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;
+  if (!drag) { yawT += vx * 0.06; pitchT = clamp(pitchT + vy * 0.06, -1.42, 1.42); vx *= 0.90; vy *= 0.90; }
+  yaw += (yawT + (userMoved ? 0 : Math.sin(t * 0.23) * 0.12) - yaw) * 0.10;
+  pitch += (pitchT + (userMoved ? 0 : Math.sin(t * 0.17 + 1) * 0.04) - pitch) * 0.10;
   zoom.cur += (zoom.target - zoom.cur) * 0.10;
-  const yaw = Math.sin(t * 0.20) * 0.035;
-  const pitch = Math.sin(t * 0.16 + 1) * 0.015;
   const ay = yaw, ax = pitch;
   const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
   const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
