@@ -34,9 +34,13 @@ if(k<.5){
  float proximity=exp(-dot(delta,delta)*135.);
  p+=delta*proximity*.14*min(1.,length(mouse)*16.)/fit;
  float ripple=pow(.5+.5*cos(28.*u-t*2.),6.);
- float gain=.98+.036*wave+.085*ripple+.12*blink;
+ float shimmer=pow(.5+.5*cos(10.*xy.y+3.5*xy.x-1.35*t+seed),9.);
+ float gain=1.015+.047*wave+.115*ripple+.15*blink;
+ vec3 rgbLight=mix(rgb,pow(max(rgb,vec3(.0)),vec3(.78)),.49+.34*shimmer);
+ rgbLight*=1.+.22*shimmer*(1.-min(1.,l));
+ p+=v*.004*sin(2.*t+6.*u)*b;
  if(mode==1.)gain+=.26*pow(.5+.5*sin(28.*v.x/(.28+xy.y)+t),6.);
- col=vec4(rgb*gain,b);
+ col=vec4(rgbLight*gain,b);
  gl_PointSize=max(1.,px*(1.06+.16*z+.06*l+.055*blink)*(.54+.46*b));
 }else{
  float h=fract(xy.y+t*(.022+.042*z));
@@ -47,13 +51,18 @@ if(k<.5){
  if(mode==2.&&r<.66){float an=t*(.12+.11*z)+ph;p=focus+vec2(.395*cos(an),.319*sin(an))*(.86+.24*z);alpha*=.68;}
  if(mode==3.)p.x+=.16*sin(7.*h+t*.6);
  if(mode==4.&&z>.8)kind=3.;
+ if(k<3.5&&z>.91&&mode!=4.){
+ float flutter=sin(ph+t*1.42);
+ p.x+=.049*flutter;
+ if(kind==1.)kind=6.+flutter*.01;
+ }
  if(k>3.5){
  p=xy+vec2(.009*sin(ph+t),-.018*light);
- alpha=.65*blink*light*smoothstep(.8,2.5,t);kind=k-3.;
+ alpha=.76*blink*light*smoothstep(.8,2.5,t);kind=k-3.;
  }
  p+=mouse*.033*z;
  col=vec4(rgb,alpha*(kind==2.?.29:.95));
- gl_PointSize=px*(kind==2.?6.+8.*z:kind==3.?2.+3.*z:.38+1.14*z);
+ gl_PointSize=px*(kind>5.?3.6:kind==2.?7.+9.*z:kind==3.?2.+3.*z:.38+1.14*z);
 }
 gl_Position=vec4((p-.5)*vec2(2.,-2.)*fit,0.,1.);
 }`;
@@ -62,6 +71,11 @@ varying vec4 col;varying float kind;
 void main(){
  float d=2.*length(gl_PointCoord-.5);if(d>1.)discard;
  float a=1.-smoothstep(.72,1.,d);
+ if(kind>5.){
+ vec2 v=(gl_PointCoord-.5)*2.;float angle=1.2*sin((kind-6.)*135.);
+ v=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*v;
+ a=(1.-smoothstep(.6,1.,length(v*vec2(1.05,2.6))))*.78;
+ }
  if(kind==2.)a=(1.-d)*(1.-d);
  if(kind==3.)a=.54*smoothstep(.56,.84,d)*(1.-smoothstep(.84,1.,d));
  gl_FragColor=vec4(col.rgb,col.a*a);
@@ -83,8 +97,8 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
 }
 const count=arr.length/8;
 function ember(x,y,col,k){let r=R(),z=R();arr.push(x,y,...col,r,z,k,x,y,...col,r,z,k+1)}
-for(let j=0;j<145;j++)ember(R(),R(),color,1);
-for(let j=0;j<Math.min(lit.length,285);j++){let [x,y,col]=lit[Math.floor(R()*lit.length)];ember(x,y,col,4)}
+for(let j=0;j<225;j++)ember(R(),R(),color,1);
+for(let j=0;j<Math.min(lit.length,425);j++){let [x,y,col]=lit[Math.floor(R()*lit.length)];ember(x,y,col,4)}
 let prog,ctx;
 if(gl){
  prog=gl.createProgram();

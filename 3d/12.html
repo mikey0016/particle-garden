@@ -127,11 +127,11 @@ void main(){
  float rad=(1.-q)*(.24+.81*r);
  p+=vec3(cos(a+t*1.37),sin(a*3.+t),sin(a+t*1.37))*rad;
  float wind=sin(.93*t+pos.y*1.8+pos.z*2.);
- p.x+=opt.z*.027*wind*(.85+.48*pos.y);
- p.z+=opt.z*.016*sin(1.17*t+pos.x*4.);
- p+=.0018*vec3(sin(a+t),cos(a-t),sin(a+2.*t));
+ p.x+=opt.z*.041*wind*(.85+.48*pos.y);
+ p.z+=opt.z*.026*sin(1.17*t+pos.x*4.);
+ p+=.0026*vec3(sin(a+t),cos(a-t),sin(a+2.*t));
  float alpha=q,shine=.5+.5*sin(a*4.+t*1.86);
- if(h>1.5){float s=fract(pos.y+t*(.023+.037*r));p.y=fall*(s-.5)*2.35;p.x+=.071*sin(t*.62+pos.z*7.);alpha=sin(s*3.14159)*(.23+.72*shine);}
+ if(h>1.5){float s=fract(pos.y+t*(.023+.037*r));p.y=fall*(s-.5)*2.35;p.x+=.095*sin(t*.62+pos.z*7.);alpha=sin(s*3.14159)*(.23+.72*shine);}
  float ca=cos(rx),sa=sin(rx),cb=cos(ry),sb=sin(ry);
  p=vec3(ca*p.x+sa*p.z,p.y,ca*p.z-sa*p.x);
  p=vec3(p.x,p.y*cb-p.z*sb,p.z*cb+p.y*sb);
@@ -139,7 +139,9 @@ void main(){
  gl_Position=vec4(p.xy*z*fit,-p.z*.34,1.);
  gl_PointSize=max(1.,px*z*opt.x*(.87+.21*shine+.44*(1.-q)));
  halo=opt.x>3.?1.:0.;
- color=vec4(rgb*(.9+.24*shine+.46*pow(shine,14.))*(.96+.2*p.z),alpha);
+ float glint=pow(.5+.5*sin(7.*pos.y+3.*pos.z+2.*pos.x-1.68*t),9.);
+ vec3 lit=pow(max(rgb,vec3(0.)),vec3(.84))*(1.+.16*glint);
+ color=vec4(lit*(.95+.23*shine+.47*pow(shine,14.))*(.99+.18*p.z),alpha);
 }`],[gl.FRAGMENT_SHADER,`precision mediump float;
 varying vec4 color;varying float halo;
 void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
