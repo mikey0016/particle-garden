@@ -103,9 +103,8 @@
     blobUrls = [];
   }
   async function authedBlob(url) {
-    const r = await fetch(G.apiUrl(url), { headers: { Authorization: 'Bearer ' + G.token } });
-    if (!r.ok) throw new Error('Faylni yuklab bo‘lmadi.');
-    const u = URL.createObjectURL(await r.blob());
+    const blob = await G.fetchPrivate(url);
+    const u = URL.createObjectURL(blob);
     blobUrls.push(u);
     return u;
   }
@@ -588,13 +587,21 @@
     const btn = $('backupBtn');
     btn.disabled = true;
     try {
-      const r = await fetch(G.apiUrl('/api/admin/backup'), { headers: { Authorization: 'Bearer ' + G.token } });
-      if (!r.ok) throw new Error('Zaxira nusxasini olishning imkoni bo‘lmadi.');
-      const blob = await r.blob();
+      let blob, filename;
+      if (G.isSupabase) {
+        const data = await G.api('GET', '/api/admin/backup');
+        blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        filename = 'garden-backup-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
+      } else {
+        const r = await fetch(G.apiUrl('/api/admin/backup'), { headers: { Authorization: 'Bearer ' + G.token } });
+        if (!r.ok) throw new Error('Zaxira nusxasini olishning imkoni bo‘lmadi.');
+        blob = await r.blob();
+        filename = 'garden-backup-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.db';
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'garden-backup-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.db';
+      a.download = filename;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       G.toast('Baza zaxira nusxasi yuklab olindi.');

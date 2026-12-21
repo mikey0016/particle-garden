@@ -593,6 +593,11 @@
   G.on('unread', paintHeader);
   G.on('comment', d => {
     G.scheduleRefresh(150);
+    if (d && d.any) {
+      if (el('chat').open) chatFeed(true);
+      if (view.open) comments(true);
+      return;
+    }
     if (el('chat').open && (d.scene === 'global')) chatFeed(true);
     if (view.open && d.scene === current()) comments(true);
   });
@@ -603,7 +608,9 @@
   });
   G.on('role', () => { paintHeader(); });
   G.on('name', d => {
-    if (view.open && d && d.objKey === currentObj()) comments(true);
+    if (!view.open) return;
+    if (d && d.any) { comments(true); historyKey = ''; paintRename(); return; }
+    if (d && d.objKey === currentObj()) { comments(true); historyKey = ''; paintRename(); }
   });
 
   window.updateThread = () => {

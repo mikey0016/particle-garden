@@ -2,7 +2,7 @@
   "name": "zarralar-bogi",
   "version": "2.0.0",
   "private": true,
-  "description": "Zarralar bog‘i — yagona backend, umumiy database va real-time sinxronizatsiya",
+  "description": "Zarralar bog‘i — yagona baza (Supabase) va real-time sinxronizatsiya",
   "main": "server.js",
   "engines": {
     "node": ">=22.5.0"
@@ -11,6 +11,8 @@
     "start": "node server.js",
     "test": "node tests/api.test.js",
     "set-admin": "node scripts/set-admin.js",
-    "backup": "node scripts/backup.js"
+    "backup": "node scripts/backup.js",
+    "test:supabase": "node tests/supabase.test.js",
+    "db:apply": "node scripts/supabase-apply.js"
   }
 }

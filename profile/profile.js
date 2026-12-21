@@ -243,9 +243,8 @@
     blobUrls = [];
   }
   async function authedBlob(url) {
-    const r = await fetch(G.apiUrl(url), { headers: { Authorization: 'Bearer ' + G.token } });
-    if (!r.ok) throw new Error('Faylni yuklab bo‘lmadi.');
-    const u = URL.createObjectURL(await r.blob());
+    const blob = await G.fetchPrivate(url);
+    const u = URL.createObjectURL(blob);
     blobUrls.push(u);
     return u;
   }
@@ -295,9 +294,7 @@
     if (!btn) return;
     btn.disabled = true;
     try {
-      const r = await fetch(G.apiUrl(btn.dataset.download), { headers: { Authorization: 'Bearer ' + G.token } });
-      if (!r.ok) throw new Error('Faylni yuklab bo‘lmadi.');
-      const blob = await r.blob();
+      const blob = await G.fetchPrivate(btn.dataset.download);
       const type = blob.type || 'image/jpeg';
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
