@@ -5,68 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin · Zarralar bog‘i</title>
 <meta name="theme-color" content="#09090c">
-<style>
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:#09090c;color:#f7f2ed;font:15px/1.45 system-ui;min-height:100dvh}
-a{color:inherit;text-decoration:none}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-.wrap{width:min(1240px,93%);margin:auto;padding-bottom:60px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;flex-wrap:wrap;border-bottom:1px solid #24212b;margin-bottom:26px}
-header b{font:24px Georgia}
-header i{color:#ffaece;margin-right:10px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:30px;padding:11px 20px;background:#29252e;border:1px solid #3c3645;font-size:14px;transition:.2s}
-.btn:hover{filter:brightness(1.2)}
-.btn.pri{background:#f9dae5;color:#28141f;border-color:transparent;font-weight:600}
-.btn.danger{background:#3d1a24;border-color:#723143;color:#ffc0ce}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.grid{display:grid;grid-template-columns:410px minmax(0,1fr);gap:22px;align-items:start}
-.card{background:#131218;border:1px solid #282530;border-radius:20px;padding:22px}
-h1{font:normal 32px Georgia;margin:0 0 6px;letter-spacing:-.02em}
-h2{font:normal 23px Georgia;margin:0 0 14px}
-.muted{color:#a99fb0;font-size:13.5px;margin:0 0 16px}
-.drop{display:grid;place-items:center;text-align:center;min-height:150px;border:1.5px dashed #514050;border-radius:16px;padding:20px;background:#0e0d12;cursor:pointer;transition:.2s}
-.drop:hover,.drop.over{border-color:#f6b9ce;background:#1a141c}
-.drop b{color:#ffd6e5}
-label{display:block;font-size:13px;color:#cbbdc8;margin:14px 0 6px}
-input[type=text],input[type=date],input[type=password]{width:100%;background:#0e0d12;border:1px solid #342f3d;border-radius:12px;padding:11px 14px;outline:0}
-input[type=text]:focus,input[type=date]:focus,input[type=password]:focus{border-color:#f6b9ce}
-input[type=range]{width:100%;accent-color:#f6b9ce}
-input[type=color]{width:48px;height:36px;padding:2px;background:#0e0d12;border:1px solid #342f3d;border-radius:8px;cursor:pointer}
-.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.preview-box{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:#000;border:1px solid #2b2733}
-.preview-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.preview-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8e8396;padding:24px;pointer-events:none}
-.status{margin-top:12px;padding:11px 14px;border-radius:12px;font-size:13.5px;background:#1e1923;border:1px solid #3a3140;color:#e7dbe4;display:none}
-.status.show{display:block}
-.status.ok{background:#16251f;border-color:#2e5a46;color:#b8f1d4}
-.status.err{background:#2d161d;border-color:#6d3140;color:#ffb8c8}
-.hint-tag{font:11px monospace;letter-spacing:1.2px;text-transform:uppercase;color:#f6b9ce;background:#2b1e29;padding:4px 9px;border-radius:20px}
-.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:14px}
-.item{background:#0f0e13;border:1px solid #282430;border-radius:15px;overflow:hidden}
-.item img{display:block;width:100%;aspect-ratio:500/480;object-fit:cover;background:#000}
-.item .meta{padding:11px 12px}
-.item .meta b{display:block;font-size:14.5px;margin-bottom:3px}
-.item .meta small{color:#9d92a5;font-size:12px}
-.item .acts{display:flex;gap:6px;margin-top:9px}
-.item .acts a,.item .acts button{flex:1;padding:7px 8px;font-size:12px;border-radius:10px;background:#211d27;text-align:center}
-.item .acts .del{color:#ffb3c3;background:#321922}
-details{margin-top:16px;background:#0f0e13;border:1px solid #2a2531;border-radius:14px;padding:12px 14px}
-summary{cursor:pointer;color:#e6cbd7;font-size:13.5px;font-weight:500}
-.pill-note{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#b9acbc;margin-top:8px}
-@media(max-width:920px){.grid{grid-template-columns:1fr}}
-</style>
+<link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
 <div class="wrap">
   <header>
-    <a href="index.html"><b><i>✳</i>Zarralar bog‘i</b></a>
+    <a href="/index.html"><b><i>✳</i>Zarralar bog‘i</b></a>
     <div class="row">
       <span class="hint-tag" id="adminTag" hidden>Admin panel</span>
+      <a class="btn" href="/profile">Profil</a>
       <button class="btn" id="adminLogout" type="button" hidden>Chiqish</button>
-      <a class="btn" href="index.html">← Galereyaga qaytish</a>
+      <a class="btn" href="/index.html">← Galereyaga qaytish</a>
     </div>
   </header>
 
@@ -83,386 +32,176 @@ summary{cursor:pointer;color:#e6cbd7;font-size:13.5px;font-weight:500}
     <div id="admErr" class="status err" role="status"></div>
   </section>
 
-  <div class="grid" id="adminApp" hidden>
-    <section class="card">
-      <h1>Yangi rasm joylash</h1>
-      <p class="muted">Rasm tanlang — sayt uni avtomatik ravishda to‘liq ekran zarrachali <b>Dead Knight</b> ko‘rinishiga o‘tkazadi.</p>
+  <div id="adminApp" hidden>
+    <div class="admin-stats" id="adminStats"></div>
+    <nav class="tabs" id="adminTabs">
+      <button class="tab active" data-tab="scenes" type="button">🖼 Sahnalar</button>
+      <button class="tab" data-tab="orders" type="button">🎨 Rasm buyurtmalari <span class="tab-badge" id="badgeOrders" hidden>0</span></button>
+      <button class="tab" data-tab="names" type="button">✎ Nomlar &amp; ovozlar <span class="tab-badge" id="badgeNames" hidden>0</span></button>
+      <button class="tab" data-tab="ratings" type="button">★ Reytinglar</button>
+      <button class="tab" data-tab="users" type="button">👥 Foydalanuvchilar</button>
+      <button class="tab" data-tab="referrals" type="button">🔗 Referallar</button>
+      <button class="tab" data-tab="notifications" type="button">🔔 Xabarlar &amp; audit</button>
+    </nav>
 
-      <label class="drop" id="drop">
-        <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
-        <div>
-          <b id="dropTitle">Rasmni bu yerga tashlang yoki tanlang</b>
-          <div style="font-size:12px;color:#8e8396;margin-top:6px">JPG, PNG yoki WebP · avtomatik optimallashtiriladi</div>
-        </div>
-      </label>
+    <!-- SCENES -->
+    <section class="panel" id="panel-scenes">
+      <div class="grid">
+        <section class="card">
+          <h1>Yangi rasm joylash</h1>
+          <p class="muted">Rasm tanlang — sayt uni avtomatik ravishda to‘liq ekran zarrachali <b>Dead Knight</b> ko‘rinishiga o‘tkazadi va yagona bazaga saqlaydi. Yangi sahna barcha foydalanuvchilarda darhol ko‘rinadi.</p>
 
-      <label for="title">Sahna nomi</label>
-      <input id="title" type="text" maxlength="60" placeholder="Masalan, Moviy atirgul">
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+            <div>
+              <b id="dropTitle">Rasmni bu yerga tashlang yoki tanlang</b>
+              <div style="font-size:12px;color:#8e8396;margin-top:6px">JPG, PNG yoki WebP · avtomatik optimallashtiriladi</div>
+            </div>
+          </label>
 
-      <div class="row">
-        <div style="flex:1;min-width:140px">
-          <label for="date">Joylangan sana</label>
-          <input id="date" type="date">
-        </div>
-        <div>
-          <label for="hue">Urg‘u rangi</label>
-          <div class="row" style="gap:6px">
-            <input id="hue" type="color" value="#ffb4c8">
-            <button class="btn" type="button" id="autoHue" style="padding:8px 12px;font-size:12px">Avto</button>
+          <label for="title">Sahna nomi</label>
+          <input id="title" type="text" maxlength="60" placeholder="Masalan, Moviy atirgul">
+
+          <div class="row">
+            <div style="flex:1;min-width:140px">
+              <label for="date">Joylangan sana</label>
+              <input id="date" type="date">
+            </div>
+            <div>
+              <label for="hue">Urg‘u rangi</label>
+              <div class="row" style="gap:6px">
+                <input id="hue" type="color" value="#ffb4c8">
+                <button class="btn" type="button" id="autoHue" style="padding:8px 12px;font-size:12px">Avto</button>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <label for="gain">Yorqinlik: <span id="gainVal">1.55</span></label>
-      <input id="gain" type="range" min="1.05" max="2.25" step="0.05" value="1.55">
+          <label for="gain">Yorqinlik: <span id="gainVal">1.55</span></label>
+          <input id="gain" type="range" min="1.05" max="2.25" step="0.05" value="1.55">
 
-      <label for="edgeSoft">Chekka yumshoqligi: <span id="edgeVal">1.00</span></label>
-      <input id="edgeSoft" type="range" min="0.4" max="1.8" step="0.05" value="1.00">
+          <label for="edgeSoft">Chekka yumshoqligi: <span id="edgeVal">1.00</span></label>
+          <input id="edgeSoft" type="range" min="0.4" max="1.8" step="0.05" value="1.00">
 
-      <div class="row" style="margin-top:18px">
-        <button class="btn pri" id="publishBtn" style="flex:1" disabled>✨ Saytga joylash</button>
-        <button class="btn" id="downloadBtn" disabled>HTML yuklab olish</button>
-      </div>
-
-      <div id="status" class="status" role="status"></div>
-
-      <details>
-        <summary>⚙ GitHub Pages ga barcha tashrifchilar uchun avtomatik joylash (ixtiyoriy)</summary>
-        <p class="muted" style="margin:10px 0 6px">Token kiritilmasa, yangi rasm server (agar mavjud bo‘lsa) va shu brauzerga darhol joylanadi. <b>GitHub Personal Access Token</b> (<code>repo</code> ruxsati) kiritsangiz, rasm to‘g‘ridan-to‘g‘ri <code>mikey0016/particle-garden</code> ga commit qilinadi va hamma ko‘radi! Token faqat sizning brauzeringizda saqlanadi.</p>
-        <label for="ghToken">GitHub Token</label>
-        <input id="ghToken" type="password" placeholder="ghp_... yoki github_pat_...">
-        <label for="ghRepo">Repozitoriy</label>
-        <input id="ghRepo" type="text" value="mikey0016/particle-garden">
-        <div class="row" style="margin-top:10px">
-          <button class="btn" type="button" id="saveToken">Saqlash</button>
-          <button class="btn danger" type="button" id="clearToken">Tozalash</button>
-        </div>
-      </details>
-    </section>
-
-    <section class="card">
-      <div class="between" style="margin-bottom:12px">
-        <h2 style="margin:0">Jonli 3D ko‘rinish</h2>
-        <div class="row" style="gap:6px">
-          <button class="btn" type="button" id="replayBtn" style="padding:7px 14px;font-size:12px" disabled>↻ Qayta o‘ynatish</button>
-          <span class="muted" style="margin:0;font-size:12px">Sudrab aylantiring · Zoom</span>
-        </div>
-      </div>
-      <div class="preview-box">
-        <canvas id="preview"></canvas>
-        <div class="preview-empty" id="previewEmpty">
-          <div>
-            <div style="font-size:32px;opacity:.45;margin-bottom:8px">✳</div>
-            Rasm yuklaganingizda, u shu yerda jonli zarrachali ko‘rinishda chiqadi
+          <div class="row" style="margin-top:18px">
+            <button class="btn pri" id="publishBtn" style="flex:1" disabled>✨ Saytga joylash</button>
+            <button class="btn" id="downloadBtn" disabled>HTML yuklab olish</button>
           </div>
-        </div>
-      </div>
-      <div class="pill-note">💡 <span><b>Maslahat:</b> qora fonli gullar, oy, ritsar va yorqin rasmlar eng chiroyli chiqadi.</span></div>
+          <div id="status" class="status" role="status"></div>
+        </section>
 
-      <div style="margin-top:28px;border-top:1px solid #24212b;padding-top:22px">
+        <section class="card">
+          <div class="between" style="margin-bottom:12px">
+            <h2 style="margin:0">Jonli 3D ko‘rinish</h2>
+            <div class="row" style="gap:6px">
+              <button class="btn" type="button" id="replayBtn" style="padding:7px 14px;font-size:12px" disabled>↻ Qayta o‘ynatish</button>
+              <span class="muted" style="margin:0;font-size:12px">Sudrab aylantiring · Zoom</span>
+            </div>
+          </div>
+          <div class="preview-box">
+            <canvas id="preview"></canvas>
+            <div class="preview-empty" id="previewEmpty">
+              <div>
+                <div style="font-size:32px;opacity:.45;margin-bottom:8px">✳</div>
+                Rasm yuklaganingizda, u shu yerda jonli zarrachali ko‘rinishda chiqadi
+              </div>
+            </div>
+          </div>
+          <div class="pill-note">💡 <span><b>Maslahat:</b> qora fonli gullar, oy, ritsar va yorqin rasmlar eng chiroyli chiqadi.</span></div>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top:22px">
         <div class="between">
           <h2 style="margin:0">Joylangan sahnalar</h2>
           <span class="muted" id="customCount" style="margin:0">0 ta</span>
         </div>
         <div class="list" id="customList"></div>
+      </section>
+    </section>
+
+    <!-- ORDERS -->
+    <section class="panel" id="panel-orders" hidden>
+      <div class="between"><h2>Rasm buyurtmalari</h2><span class="muted" id="ordersSummary"></span></div>
+      <div id="ordersList" class="stack"></div>
+    </section>
+
+    <!-- NAMES -->
+    <section class="panel" id="panel-names" hidden>
+      <h2>Nomlar &amp; 24 soatlik ovoz berish</h2>
+      <div class="grid2">
+        <section class="card">
+          <h3>Obyektga nom o‘rnatish (admin)</h3>
+          <p class="muted">Barcha obyektlar, jumladan hech qachon nomi o‘zgarmaganlari ham qatnashadi.</p>
+          <label for="nameObj">Obyekt</label>
+          <select id="nameObj"></select>
+          <label for="nameNew">Yangi nom</label>
+          <input id="nameNew" type="text" maxlength="60" placeholder="Yangi nom">
+          <button class="btn pri" type="button" id="setNameBtn" style="margin-top:12px">Nomni o‘rnatish</button>
+          <div id="setNameMsg" class="status" role="status"></div>
+        </section>
+        <section class="card">
+          <h3>Nomlar tarixi</h3>
+          <div id="nameHistory" class="stack"></div>
+        </section>
       </div>
+      <h2 style="margin-top:24px">Ovoz berish jarayonlari</h2>
+      <div id="roundsList" class="stack"></div>
+      <h2 style="margin-top:24px">Barcha obyektlar va joriy nomlari</h2>
+      <div id="allNames" class="chip-grid"></div>
+    </section>
+
+    <!-- RATINGS -->
+    <section class="panel" id="panel-ratings" hidden>
+      <h2>Reytinglar</h2>
+      <div id="ratingsSummary" class="stack"></div>
+      <h3 style="margin-top:22px">So‘nggi baholar</h3>
+      <div id="ratingRows" class="stack"></div>
+    </section>
+
+    <!-- USERS -->
+    <section class="panel" id="panel-users" hidden>
+      <h2>Foydalanuvchilar</h2>
+      <div id="usersList" class="stack"></div>
+    </section>
+
+    <!-- REFERRALS -->
+    <section class="panel" id="panel-referrals" hidden>
+      <h2>Barcha referallar</h2>
+      <div id="referralsList" class="stack"></div>
+    </section>
+
+    <!-- NOTIFICATIONS / AUDIT -->
+    <section class="panel" id="panel-notifications" hidden>
+      <h2>Bildirishnomalar</h2>
+      <div class="grid2">
+        <section class="card">
+          <h3>Hammaga xabar yuborish</h3>
+          <label for="bcTitle">Sarlavha</label>
+          <input id="bcTitle" type="text" maxlength="80" placeholder="Masalan, Yangi sahnalar qo‘shildi">
+          <label for="bcBody">Matn</label>
+          <textarea id="bcBody" maxlength="300" placeholder="Xabar matni…"></textarea>
+          <label for="bcLink">Havola (ixtiyoriy)</label>
+          <input id="bcLink" type="text" maxlength="120" placeholder="/profile#orders">
+          <button class="btn pri" type="button" id="bcSend" style="margin-top:12px">Yuborish</button>
+          <div id="bcMsg" class="status" role="status"></div>
+        </section>
+        <section class="card">
+          <h3>Xavfsizlik &amp; zaxira</h3>
+          <p class="muted">Baza <code>data/garden.db</code> faylida saqlanadi (WAL). Zaxira nusxasini shu yerdan yoki <code>npm run backup</code> orqali olish mumkin.</p>
+          <button class="btn" type="button" id="backupBtn">⬇ Bazani zaxiralash (.db)</button>
+          <div class="pill-note">🛡 Barcha admin amallari audit jurnaliga yoziladi.</div>
+        </section>
+      </div>
+      <h3 style="margin-top:22px">So‘nggi bildirishnomalar</h3>
+      <div id="adminNotifs" class="stack"></div>
+      <h3 style="margin-top:22px">Audit jurnali</h3>
+      <div id="auditList" class="stack"></div>
     </section>
   </div>
 </div>
 
 <script src="engine.js?v=1"></script>
-<script>
-const $ = id => document.getElementById(id);
-const apiEndpoint = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:9174/garden.php' : 'https://zarralar.vilipay.uz/garden.php';
-const ADMIN_USER = 'admin_zarralar';
-const SESSION_KEY = 'garden.session.v1';
-const TOKEN_KEY = 'garden.gh.token.v1';
-const REPO_KEY = 'garden.gh.repo.v1';
-
-async function checkAdminSession() {
-  const token = sessionStorage.getItem(SESSION_KEY) || '';
-  if (!token) return false;
-  try {
-    const r = await fetch(apiEndpoint, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ op: 'stats', token })
-    });
-    const j = await r.json();
-    return !!(j && j.me && String(j.me.name || '').toLowerCase() === ADMIN_USER);
-  } catch { return false; }
-}
-function showAdminUI(ok) {
-  $('loginGate').hidden = ok;
-  $('adminApp').hidden = !ok;
-  $('adminTag').hidden = !ok;
-  $('adminLogout').hidden = !ok;
-  if (ok) renderCustomList();
-}
-$('adminLoginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const errEl = $('admErr'); errEl.classList.remove('show');
-  $('admSubmit').disabled = true;
-  try {
-    const name = $('admUser').value.trim();
-    const pass = $('admPass').value;
-    const r = await fetch(apiEndpoint, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ op: 'login', name, pass })
-    });
-    const j = await r.json();
-    if (!r.ok || j.error) throw new Error(j.error || 'Login yoki parol xato.');
-    if (String(j.name || '').toLowerCase() !== ADMIN_USER) {
-      await fetch(apiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'logout', token: j.token }) }).catch(() => {});
-      throw new Error('Bu hisobda admin ruxsati yo‘q.');
-    }
-    sessionStorage.setItem(SESSION_KEY, j.token);
-    $('admPass').value = '';
-    showAdminUI(true);
-  } catch (err) {
-    errEl.textContent = err.message;
-    errEl.classList.add('show');
-  } finally { $('admSubmit').disabled = false; }
-});
-$('adminLogout').addEventListener('click', async () => {
-  const token = sessionStorage.getItem(SESSION_KEY) || '';
-  if (token) await fetch(apiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'logout', token }) }).catch(() => {});
-  sessionStorage.removeItem(SESSION_KEY);
-  showAdminUI(false);
-});
-checkAdminSession().then(showAdminUI);
-
-$('date').value = new Date().toISOString().slice(0, 10);
-$('ghToken').value = localStorage.getItem(TOKEN_KEY) || '';
-$('ghRepo').value = localStorage.getItem(REPO_KEY) || 'mikey0016/particle-garden';
-
-function setStatus(msg, kind) {
-  const el = $('status');
-  el.textContent = msg;
-  el.className = 'status show' + (kind ? ' ' + kind : '');
-}
-
-let currentImg = null, currentDataUrl = '', controller = null;
-
-function mountPreview() {
-  if (!currentImg) return;
-  if (controller) { controller.destroy(); controller = null; }
-  $('previewEmpty').style.display = 'none';
-  try {
-    controller = GardenEngine.mountParticleScene($('preview'), currentImg, {
-      hue: $('hue').value,
-      gain: Number($('gain').value),
-      edgeSoft: Number($('edgeSoft').value),
-      seed: Math.abs(hashStr($('title').value || 'preview')) % 9999 + 100
-    });
-    $('publishBtn').disabled = false;
-    $('downloadBtn').disabled = false;
-    $('replayBtn').disabled = false;
-  } catch (e) {
-    setStatus('Xato: ' + e.message, 'err');
-  }
-}
-
-function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
-
-function handleFile(file) {
-  if (!file || !file.type.startsWith('image/')) return setStatus('Faqat JPG, PNG yoki WebP rasm tanlang.', 'err');
-  $('dropTitle').textContent = file.name;
-  if (!$('title').value.trim()) {
-    $('title').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 48);
-  }
-  const reader = new FileReader();
-  reader.onload = () => {
-    const rawImg = new Image();
-    rawImg.onload = () => {
-      // Optimize image size (max 1400px long side) so uploads stay fast and super sharp
-      const maxDim = 1400;
-      let w = rawImg.width, h = rawImg.height;
-      if (Math.max(w, h) > maxDim) {
-        const s = maxDim / Math.max(w, h);
-        w = Math.round(w * s); h = Math.round(h * s);
-      }
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(rawImg, 0, 0, w, h);
-      currentDataUrl = c.toDataURL('image/jpeg', 0.88);
-      const im = new Image();
-      im.onload = () => {
-        currentImg = im;
-        $('hue').value = GardenEngine.detectAccentHex(im);
-        setStatus('Rasm zarrachalarga o‘tkazildi — kerak bo‘lsa rang/yorqinlikni sozlang.', 'ok');
-        mountPreview();
-      };
-      im.src = currentDataUrl;
-    };
-    rawImg.src = reader.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-$('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
-$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
-$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); handleFile(e.dataTransfer.files[0]); });
-$('file').addEventListener('change', e => handleFile(e.target.files[0]));
-
-let debounce = 0;
-function schedulePreview() { clearTimeout(debounce); debounce = setTimeout(mountPreview, 180); }
-$('hue').addEventListener('input', schedulePreview);
-$('autoHue').addEventListener('click', () => { if (currentImg) { $('hue').value = GardenEngine.detectAccentHex(currentImg); mountPreview(); } });
-$('gain').addEventListener('input', () => { $('gainVal').textContent = Number($('gain').value).toFixed(2); schedulePreview(); });
-$('edgeSoft').addEventListener('input', () => { $('edgeVal').textContent = Number($('edgeSoft').value).toFixed(2); schedulePreview(); });
-$('replayBtn').addEventListener('click', () => controller && controller.replay());
-
-$('saveToken').addEventListener('click', () => {
-  localStorage.setItem(TOKEN_KEY, $('ghToken').value.trim());
-  localStorage.setItem(REPO_KEY, $('ghRepo').value.trim() || 'mikey0016/particle-garden');
-  setStatus('GitHub sozlamalari saqlandi.', 'ok');
-});
-$('clearToken').addEventListener('click', () => {
-  localStorage.removeItem(TOKEN_KEY); $('ghToken').value = '';
-  setStatus('GitHub token o‘chirildi.', '');
-});
-
-function utf8ToB64(str) {
-  return btoa(unescape(encodeURIComponent(str)));
-}
-
-async function publishToGitHub(sceneObj) {
-  const token = (localStorage.getItem(TOKEN_KEY) || '').trim();
-  const repo = (localStorage.getItem(REPO_KEY) || 'mikey0016/particle-garden').trim();
-  if (!token) return false;
-  const headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
-  // 1) Save custom/<id>.json
-  const scenePath = `custom/${sceneObj.id}.json`;
-  let res = await fetch(`https://api.github.com/repos/${repo}/contents/${scenePath}`, {
-    method: 'PUT', headers,
-    body: JSON.stringify({ message: `Add custom scene: ${sceneObj.name}`, content: utf8ToB64(JSON.stringify(sceneObj)) })
-  });
-  if (!res.ok) throw new Error('GitHub upload xatosi: ' + res.status);
-  // 2) Update custom/index.json manifest
-  const idxPath = 'custom/index.json';
-  let sha = null, manifest = [];
-  const gr = await fetch(`https://api.github.com/repos/${repo}/contents/${idxPath}`, { headers });
-  if (gr.ok) {
-    const gj = await gr.json(); sha = gj.sha;
-    try { manifest = JSON.parse(decodeURIComponent(escape(atob(gj.content.replace(/\n/g, ''))))); } catch {}
-  }
-  const meta = { id: sceneObj.id, name: sceneObj.name, date: sceneObj.date, hue: sceneObj.hue, thumb: sceneObj.thumb, created: sceneObj.created };
-  manifest = [meta, ...manifest.filter(x => x.id !== sceneObj.id)];
-  res = await fetch(`https://api.github.com/repos/${repo}/contents/${idxPath}`, {
-    method: 'PUT', headers,
-    body: JSON.stringify({ message: `Update custom index for ${sceneObj.name}`, content: utf8ToB64(JSON.stringify(manifest, null, 2)), ...(sha ? { sha } : {}) })
-  });
-  if (!res.ok) throw new Error('GitHub manifest xatosi: ' + res.status);
-  return true;
-}
-
-$('publishBtn').addEventListener('click', async () => {
-  if (!currentImg || !controller) return;
-  const name = $('title').value.trim() || 'Yangi sahna';
-  const date = $('date').value || new Date().toISOString().slice(0, 10);
-  $('publishBtn').disabled = true;
-  setStatus('Eskiz yaratilmoqda va joylanmoqda…', '');
-  try {
-    const thumb = controller.captureThumb();
-    const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    const sceneObj = {
-      id, name, date,
-      hue: $('hue').value,
-      gain: Number($('gain').value),
-      edgeSoft: Number($('edgeSoft').value),
-      seed: Math.abs(hashStr(id)) % 9999 + 100,
-      thumb, image: currentDataUrl,
-      created: Date.now()
-    };
-    // Always save locally for instant display in gallery
-    await GardenEngine.customDB.save(sceneObj);
-    let publishedWhere = ['shu brauzerda darhol galereyaga qo‘shildi'];
-
-    // Try GitHub Pages auto-commit if token configured
-    if ((localStorage.getItem(TOKEN_KEY) || '').trim()) {
-      await publishToGitHub(sceneObj);
-      publishedWhere.push('GitHub Pages ga commit qilindi (1 daqiqada hamma ko‘radi)');
-    }
-    // Also try remote server API if supported
-    try {
-      const sr = await fetch(apiEndpoint, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ op: 'upload_scene', token: sessionStorage.getItem('garden.session.v1') || '', scene: sceneObj })
-      });
-      const sj = await sr.json().catch(() => ({}));
-      if (sj && sj.ok) publishedWhere.push('serverga saqlandi');
-    } catch {}
-
-    setStatus('Tayyor! "' + name + '" — ' + publishedWhere.join(' · ') + '.', 'ok');
-    await renderCustomList();
-  } catch (e) {
-    setStatus('Xato: ' + e.message, 'err');
-  } finally {
-    $('publishBtn').disabled = false;
-  }
-});
-
-$('downloadBtn').addEventListener('click', async () => {
-  if (!currentDataUrl) return;
-  const engSrc = await fetch('engine.js?v=1').then(r => r.text());
-  window.GardenEngineSource = engSrc;
-  const html = GardenEngine.buildStandaloneHtml($('title').value.trim() || 'Zarralar sahna', currentDataUrl, {
-    hue: $('hue').value, gain: $('gain').value, edgeSoft: $('edgeSoft').value, seed: 77
-  });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-  a.download = ($('title').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'scene') + '.html';
-  a.click();
-});
-
-async function renderCustomList() {
-  const local = await GardenEngine.customDB.list();
-  let remote = [];
-  try {
-    const r = await fetch('custom/index.json?v=' + Date.now());
-    if (r.ok) remote = await r.json();
-  } catch {}
-  const map = new Map();
-  [...remote, ...local].forEach(it => { if (it && it.id) map.set(it.id, it); });
-  const items = [...map.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0));
-  $('customCount').textContent = items.length + ' ta';
-  $('customList').innerHTML = items.length ? items.map(it => `
-    <div class="item">
-      <img src="${it.thumb || ''}" alt="">
-      <div class="meta">
-        <b>${esc(it.name)}</b>
-        <small>${esc(it.date || '')}</small>
-        <div class="acts">
-          <a href="index.html#custom/${encodeURIComponent(it.id)}">Ko‘rish ↗</a>
-          <button class="del" onclick="removeItem('${esc(it.id)}')">O‘chirish</button>
-        </div>
-      </div>
-    </div>
-  `).join('') : '<p class="muted" style="grid-column:1/-1">Hali yangi rasm joylanmagan.</p>';
-}
-function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-window.removeItem = async id => {
-  if (!confirm('Bu sahnani o‘chirishni xohlaysizmi?')) return;
-  await GardenEngine.customDB.remove(id);
-  const token = (localStorage.getItem(TOKEN_KEY) || '').trim();
-  const repo = (localStorage.getItem(REPO_KEY) || 'mikey0016/particle-garden').trim();
-  if (token) {
-    try {
-      const headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
-      const gr = await fetch(`https://api.github.com/repos/${repo}/contents/custom/index.json`, { headers });
-      if (gr.ok) {
-        const gj = await gr.json();
-        let list = JSON.parse(decodeURIComponent(escape(atob(gj.content.replace(/\n/g, '')))));
-        list = list.filter(x => x.id !== id);
-        await fetch(`https://api.github.com/repos/${repo}/contents/custom/index.json`, {
-          method: 'PUT', headers,
-          body: JSON.stringify({ message: `Remove custom scene ${id}`, content: utf8ToB64(JSON.stringify(list, null, 2)), sha: gj.sha })
-        });
-      }
-    } catch {}
-  }
-  renderCustomList();
-};
-// renderCustomList() runs after admin verification
-</script>
+<script src="app.js?v=2"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>

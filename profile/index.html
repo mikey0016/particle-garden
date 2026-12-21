@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profil · Zarralar bog‘i</title>
+<meta name="theme-color" content="#09090c">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--bg:#09090c;--panel:#131118;--panel2:#18151f;--line:#2c2534;--text:#f7f2ed;--muted:#a79cb0;--pink:#f6b9ce;--pink2:#ffd9e8;--gold:#ffca58;--green:#8ef0c0;--red:#ff9db3;--blue:#9fc6ff}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 12% -10%,#2a1626 0%,transparent 45%),radial-gradient(ellipse at 95% 0%,#1b1830 0%,transparent 40%),var(--bg);color:var(--text);font:15px/1.5 system-ui;min-height:100dvh}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+button:disabled{opacity:.55;cursor:not-allowed}
+.wrap{width:min(1180px,94%);margin:auto;padding-bottom:70px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;flex-wrap:wrap}
+header .brand{font:24px Georgia}
+header .brand i{color:#ffaece;margin-right:10px}
+header .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:30px;padding:10px 17px;background:#282330;border:1px solid #3e3548;font-size:14px;transition:.2s}
+.btn:hover{filter:brightness(1.18)}
+.btn.pri{background:linear-gradient(135deg,#f9dae5,#f3b6cf);color:#28141f;border-color:transparent;font-weight:700}
+.btn.ghost{background:transparent}
+.btn.danger{background:#3a1823;border-color:#723143;color:#ffc0ce}
+.btn.sm{padding:7px 12px;font-size:12.5px}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 11px monospace;letter-spacing:.8px;text-transform:uppercase;color:#ffd7e7;background:#2c1e2a;border:1px solid #4a3345;padding:5px 10px;border-radius:20px}
+.tag.gold{color:#ffe0a0;background:#2f2616;border-color:#5b4420}
+.tag.green{color:#b8f1d4;background:#14231d;border-color:#2c5744}
+.tag.red{color:#ffc0ce;background:#331620;border-color:#683042}
+.tag.blue{color:#cfe2ff;background:#172033;border-color:#31466e}
+
+/* auth card */
+.auth-card{max-width:440px;margin:56px auto;background:linear-gradient(160deg,#19141f,#110f15);border:1px solid #35293a;border-radius:24px;padding:28px}
+.auth-card h1{font:normal 34px Georgia;margin:0 0 6px}
+.auth-card label{display:block;margin:14px 0 6px;font-size:13px;color:#cdbfd0}
+.auth-card input,.field input,.field textarea,.field select{width:100%;background:#0e0c13;border:1px solid #332d3c;border-radius:13px;padding:12px 14px;outline:0;transition:.2s}
+.auth-card input:focus,.field input:focus,.field textarea:focus{border-color:#f6b9ce;box-shadow:0 0 0 3px #f6b9ce22}
+.auth-card .btn{width:100%;margin-top:18px}
+.err{color:#ffabc2;font-size:13.5px;min-height:20px;margin-top:10px}
+.muted{color:var(--muted);font-size:13.5px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:26px;border:1px solid #382b3d;background:linear-gradient(135deg,#241726 0%,#171426 45%,#0f0e15 100%);padding:30px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;animation:rise .5s ease both}
+.hero::after{content:"";position:absolute;inset:auto -10% -70% 30%;height:220px;background:radial-gradient(ellipse,#f6b9ce33,transparent 65%);pointer-events:none}
+.avatar{width:104px;height:104px;border-radius:32px;flex:0 0 auto;background:linear-gradient(140deg,#f9dae5,#a879c9);display:grid;place-items:center;font:700 40px Georgia;color:#27131e;overflow:hidden;box-shadow:0 18px 40px #0008,inset 0 0 0 2px #ffffff30}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-info{flex:1;min-width:220px;position:relative;z-index:1}
+.hero-info h1{font:normal clamp(30px,4vw,44px) Georgia;margin:0;letter-spacing:-.02em;overflow-wrap:anywhere}
+.hero-info .handle{color:#ffc9de;font-weight:600;margin:2px 0 10px}
+.hero-meta{display:flex;gap:8px;flex-wrap:wrap}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* tabs */
+.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:12px 4px;margin:18px 0 8px;background:#09090ce6;backdrop-filter:blur(12px);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;padding:10px 16px;border-radius:22px;background:#17141d;border:1px solid #2d2735;color:#bdb4c4;font-size:13.5px;transition:.2s;display:inline-flex;align-items:center;gap:7px}
+.tab:hover{color:#fff;border-color:#5a4152}
+.tab.active{background:linear-gradient(135deg,#f9dae5,#eab6d0);color:#2a1420;border-color:transparent;font-weight:700}
+.panel{animation:rise .35s ease both}
+.panel h2{font:normal 27px Georgia;margin:22px 0 12px;letter-spacing:-.01em}
+.panel h3{font:normal 20px Georgia;margin:0 0 10px}
+
+/* stat cards */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0}
+.stat{position:relative;overflow:hidden;background:linear-gradient(160deg,#17141e,#100e15);border:1px solid #2c2634;border-radius:18px;padding:17px 18px;transition:.25s}
+.stat:hover{transform:translateY(-3px);border-color:#6c4b60}
+.stat .ico{font-size:18px;opacity:.9}
+.stat b{display:block;font:700 30px/1.1 Georgia;margin:8px 0 4px;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:12.5px}
+.stat::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;background:radial-gradient(circle,#f6b9ce2b,transparent 70%)}
+
+/* cards & layout */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:linear-gradient(165deg,#16131d,#100e15);border:1px solid #2a2432;border-radius:20px;padding:22px;margin-bottom:18px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #ffffff0d;font-size:14px}
+.kv:first-of-type{border-top:0}
+.kv span{color:var(--muted)}
+.kv b{text-align:right;overflow-wrap:anywhere}
+.field{margin-bottom:14px}
+.field label{display:block;color:#cdbfd0;font-size:13px;margin-bottom:6px}
+.field textarea{min-height:88px;resize:vertical}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* referral */
+.ref-link{display:flex;gap:8px;flex-wrap:wrap}
+.ref-link input{flex:1;min-width:200px;background:#0d0b12;border:1px dashed #5a4054;border-radius:13px;padding:12px 14px;font:13px monospace;color:#ffd7e8}
+.list{display:flex;flex-direction:column;gap:8px}
+.list-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:#100e15;border:1px solid #29232f}
+.list-item .grow{flex:1;min-width:140px}
+.list-item b{display:block;font-size:14.5px}
+.list-item small{color:var(--muted);font-size:12px}
+.empty{color:var(--muted);padding:8px 0;font-size:14px}
+
+/* orders */
+.credit-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 18px;border-radius:16px;background:linear-gradient(120deg,#2a1c29,#191526);border:1px solid #4c3549;margin-bottom:16px}
+.credit-banner b{font:700 26px Georgia;color:#ffd9e8}
+.methods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.method{position:relative;cursor:pointer}
+.method input{position:absolute;opacity:0;pointer-events:none}
+.method .m-box{display:block;padding:13px 12px;border-radius:15px;border:1px solid #2e2837;background:#0f0d14;transition:.2s;height:100%}
+.method .m-box b{display:block;font-size:13.5px;margin-bottom:3px}
+.method .m-box small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35}
+.method input:checked + .m-box{border-color:#f6b9ce;background:#241726;box-shadow:0 0 0 2px #f6b9ce33}
+.drop{display:block;border:1.5px dashed #514050;border-radius:16px;padding:18px;text-align:center;background:#0d0b12;cursor:pointer;transition:.2s}
+.drop:hover,.drop.over{border-color:#f6b9ce;background:#18121c}
+.drop img{max-width:100%;max-height:190px;border-radius:12px;display:block;margin:10px auto 0;object-fit:contain}
+.order{background:linear-gradient(165deg,#16131d,#100e15);border:1px solid #2a2432;border-radius:18px;padding:18px;margin-bottom:14px}
+.order-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.order-head b{font-size:16px;overflow-wrap:anywhere}
+.order-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.shot{background:#0b0a0f;border:1px solid #2a2432;border-radius:14px;padding:10px;text-align:center}
+.shot small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px}
+.shot img{max-width:100%;max-height:210px;border-radius:10px;display:block;margin:0 auto;background:#000}
+.shot .loading{color:var(--muted);font-size:12.5px;padding:30px 0}
+.note{color:#c9bccb;font-size:13.5px;margin:8px 0 0}
+
+/* notifications */
+.notif-item{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:13px 15px;border-radius:15px;background:#100e15;border:1px solid #29232f;margin-bottom:8px;transition:.2s}
+.notif-item:hover{border-color:#5a4152}
+.notif-item.unread{border-color:#7d4f68;background:#1c1420}
+.notif-item .dot{width:8px;height:8px;border-radius:50%;background:#ff6c9a;margin-top:7px;flex:0 0 auto}
+.notif-item .grow{flex:1;min-width:0}
+.notif-item b{display:block;color:#ffe0ec;font-size:14px;margin-bottom:2px}
+.notif-item span{display:block;color:#c0b4c4;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.notif-item time{display:block;color:#8e8396;font-size:11px;margin-top:5px}
+
+/* settings */
+.avatar-edit{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.avatar-edit .avatar{width:78px;height:78px;border-radius:24px;font-size:30px}
+.privacy-list{margin:8px 0 0;padding-left:18px;color:#c9bccb;font-size:13.5px;line-height:1.7}
+.banner-ok{padding:11px 14px;border-radius:12px;background:#14231d;border:1px solid #2c5744;color:#b8f1d4;font-size:13.5px;margin-top:10px}
+
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(10px);opacity:0;color:#fff;background:#3a2736;border:1px solid #6e4a63;padding:12px 18px;border-radius:14px;z-index:200;font-size:14px;box-shadow:0 10px 28px #000a;max-width:92vw;text-align:center;transition:.25s;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.methods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hero{padding:20px;gap:16px}.avatar{width:78px;height:78px;border-radius:24px;font-size:30px}.wrap{width:94%}.order-media{grid-template-columns:1fr}header .brand{font-size:20px}.stat b{font-size:25px}.card{padding:17px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/index.html"><i>✳</i>Zarralar bog‘i</a>
+    <div class="row" id="topActions">
+      <a class="btn ghost" href="/index.html">← Galereya</a>
+      <button class="btn ghost" id="topNotif" type="button" hidden>🔔 <span id="topUnread">0</span></button>
+      <span class="tag" id="topUser" hidden></span>
+      <button class="btn" id="topLogout" type="button" hidden>Chiqish</button>
+    </div>
+  </header>
+
+  <!-- AUTH VIEW -->
+  <section class="auth-card" id="authView">
+    <span class="tag">Profil</span>
+    <h1 id="authHeading">Hisobingizga kiring</h1>
+    <p class="muted" id="authSub">Profil, referal havolasi va rasm buyurtmalari uchun tizimga kiring.</p>
+    <form id="loginForm">
+      <label for="lgUser">Login</label>
+      <input id="lgUser" required pattern="[a-zA-Z0-9_]{3,24}" autocomplete="username" placeholder="Masalan, faxrddinm">
+      <label for="lgPass">Parol</label>
+      <input id="lgPass" type="password" required minlength="8" maxlength="72" autocomplete="current-password" placeholder="Kamida 8 belgi">
+      <div id="lgRepeat" hidden>
+        <label for="lgAgain">Parolni takrorlang</label>
+        <input id="lgAgain" type="password" autocomplete="new-password">
+        <label for="lgRef">Taklif kodi (ixtiyoriy)</label>
+        <input id="lgRef" autocomplete="off" placeholder="Do‘stingizning referal kodi">
+      </div>
+      <button class="btn pri" type="submit" id="lgSubmit">Kirish</button>
+      <button class="btn" type="button" id="lgSwitch" style="width:100%;margin-top:10px">Ro‘yxatdan o‘tish</button>
+      <div class="err" id="lgErr" role="status"></div>
+    </form>
+  </section>
+
+  <!-- PROFILE VIEW -->
+  <div id="appView" hidden>
+    <section class="hero">
+      <div class="avatar" id="heroAvatar"></div>
+      <div class="hero-info">
+        <h1 id="heroName">—</h1>
+        <div class="handle" id="heroHandle"></div>
+        <div class="hero-meta" id="heroMeta"></div>
+      </div>
+      <div class="hero-actions">
+        <button class="btn pri" type="button" data-goto="settings">✎ Profilni tahrirlash</button>
+        <button class="btn" type="button" data-goto="orders">🖼 Rasm buyurtma</button>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs" aria-label="Profil bo‘limlari">
+      <button class="tab" data-tab="overview" type="button">🏠 Profil</button>
+      <button class="tab" data-tab="stats" type="button">📊 Statistika</button>
+      <button class="tab" data-tab="referral" type="button">🔗 Referal</button>
+      <button class="tab" data-tab="orders" type="button">🖼 Rasm buyurtmalari</button>
+      <button class="tab" data-tab="notifications" type="button">🔔 Bildirishnomalar <span id="tabUnread"></span></button>
+      <button class="tab" data-tab="settings" type="button">⚙ Sozlamalar</button>
+    </nav>
+
+    <!-- OVERVIEW -->
+    <section class="panel" id="panel-overview" hidden>
+      <div class="stats" id="overviewStats"></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Profil ma’lumotlari</h3>
+          <div id="infoList"></div>
+        </div>
+        <div class="card">
+          <h3>Tezkor havolalar</h3>
+          <p class="muted">Barcha ma’lumotlar serverdagi yagona bazadan olinadi va real vaqtda yangilanadi.</p>
+          <div class="row">
+            <button class="btn" type="button" data-goto="referral">🔗 Referal havolasi</button>
+            <button class="btn" type="button" data-goto="orders">🖼 Buyurtmalarim</button>
+            <button class="btn" type="button" data-goto="settings">⚙ Sozlamalar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="panel" id="panel-stats" hidden>
+      <h2>Statistika</h2>
+      <div class="stats" id="statsFull"></div>
+    </section>
+
+    <!-- REFERRAL -->
+    <section class="panel" id="panel-referral" hidden>
+      <h2>Referal tizimi</h2>
+      <div class="card">
+        <h3>Shaxsiy referal havolangiz</h3>
+        <p class="muted">Havolani do‘stlaringizga yuboring. Har bir yangi ro‘yxatdan o‘tgan foydalanuvchi uchun sizga <b>1 ta rasm buyurtma qilish imkoniyati</b> beriladi.</p>
+        <div class="ref-link">
+          <input id="refLink" readonly aria-label="Referal havola">
+          <button class="btn pri" type="button" id="copyRef">Nusxalash</button>
+        </div>
+        <div class="muted" style="margin-top:10px">Referal kodi: <b id="refCode" style="color:#ffd7e8"></b></div>
+      </div>
+      <div class="stats" id="refStats"></div>
+      <div class="card">
+        <div class="between"><h3 style="margin:0">Taklif qilingan foydalanuvchilar</h3><span class="muted" id="refCount"></span></div>
+        <div class="list" id="refList" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section class="panel" id="panel-orders" hidden>
+      <h2>Rasm buyurtmalari</h2>
+      <div class="credit-banner">
+        <div><b id="creditCount">0</b><div class="muted">mavjud buyurtma imkoniyati</div></div>
+        <button class="btn" type="button" data-goto="referral">+ Referal orqali imkoniyat olish</button>
+      </div>
+      <div class="card" id="orderFormCard">
+        <h3>Yangi buyurtma</h3>
+        <p class="muted">Rasm yuboring va 4 xil tayyorlash usulidan birini tanlang. Admin buyurtmani qabul qilib, 6 soat ichida tayyorlab beradi.</p>
+        <div class="field">
+          <label>1. Rasm tanlang</label>
+          <label class="drop" id="orderDrop">
+            <input type="file" id="orderFile" accept="image/jpeg,image/png,image/webp" hidden>
+            <div id="orderDropText"><b>Rasmni tanlang yoki bu yerga tashlang</b><div class="muted" style="margin-top:4px">JPG, PNG yoki WebP</div></div>
+            <img id="orderPreview" alt="" hidden>
+          </label>
+        </div>
+        <div class="field">
+          <label>2. Tayyorlash usuli (4 xil)</label>
+          <div class="methods" id="methods">
+            <label class="method"><input type="radio" name="method" value="particles" checked><span class="m-box"><b>✦ Zarrachalar</b><small>Dead Knight 3D zarrachali uslub</small></span></label>
+            <label class="method"><input type="radio" name="method" value="classic"><span class="m-box"><b>❁ Ilk versiya</b><small>Rasmga sodiq klassik uslub</small></span></label>
+            <label class="method"><input type="radio" name="method" value="ascii"><span class="m-box"><b>⌘ ASCII</b><small>Belgilar asosidagi uslub</small></span></label>
+            <label class="method"><input type="radio" name="method" value="3d"><span class="m-box"><b>◈ 3D</b><small>Hajmli 3D ko‘rinish</small></span></label>
+          </div>
+        </div>
+        <div class="field"><label for="orderTitle">3. Buyurtma nomi</label><input id="orderTitle" maxlength="80" required placeholder="Masalan, Oy va liliya posteri"></div>
+        <div class="field"><label for="orderNote">4. Izoh (ixtiyoriy)</label><textarea id="orderNote" maxlength="500" placeholder="Xohlagan tafsilotlaringiz…"></textarea></div>
+        <div class="row">
+          <button class="btn pri" type="button" id="orderSubmit">Buyurtmani yuborish</button>
+          <span class="muted" id="orderHint"></span>
+        </div>
+      </div>
+      <h3 style="margin:22px 0 10px">Buyurtmalar tarixi</h3>
+      <div id="ordersList"></div>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section class="panel" id="panel-notifications" hidden>
+      <div class="between"><h2 style="margin:0">Bildirishnomalar</h2><button class="btn sm" type="button" id="readAll">Hammasini o‘qilgan qilish</button></div>
+      <div id="notifList" style="margin-top:14px"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="panel" id="panel-settings" hidden>
+      <h2>Sozlamalar</h2>
+      <div class="grid2">
+        <div class="card">
+          <h3>Profilni tahrirlash</h3>
+          <div class="avatar-edit">
+            <div class="avatar" id="setAvatar"></div>
+            <div class="row">
+              <label class="btn sm" style="cursor:pointer">📷 Avatarni almashtirish<input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden></label>
+              <button class="btn sm danger" type="button" id="avatarRemove">O‘chirish</button>
+            </div>
+          </div>
+          <div class="field"><label for="setName">Ko‘rsatiladigan ism</label><input id="setName" maxlength="40" placeholder="Ismingiz"></div>
+          <div class="field"><label for="setBio">Bio</label><textarea id="setBio" maxlength="300" placeholder="O‘zingiz haqingizda qisqacha…"></textarea></div>
+          <button class="btn pri" type="button" id="saveProfile">Saqlash</button>
+          <div class="feedback muted" id="saveProfileMsg" style="margin-top:8px"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>Xavfsizlik</h3>
+            <div class="field"><label for="curPass">Joriy parol</label><input id="curPass" type="password" autocomplete="current-password" placeholder="Joriy parol"></div>
+            <div class="field"><label for="newPass">Yangi parol</label><input id="newPass" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Kamida 8 belgi"></div>
+            <div class="field"><label for="newPass2">Yangi parolni takrorlang</label><input id="newPass2" type="password" autocomplete="new-password"></div>
+            <button class="btn" type="button" id="changePass">Parolni yangilash</button>
+            <div class="feedback muted" id="passMsg" style="margin-top:8px"></div>
+          </div>
+          <div class="card">
+            <h3>Maxfiylik</h3>
+            <p class="muted" style="margin:0 0 6px">Ma’lumotlar ikki guruhga ajratilgan:</p>
+            <ul class="privacy-list">
+              <li><b>Ommaviy:</b> obyekt nomlari, reytinglar, ovozlar, nom takliflari, izohlar.</li>
+              <li><b>Shaxsiy:</b> profilingiz, referal havolangiz, buyurtmalaringiz, bildirishnomalaringiz va tarixingiz.</li>
+              <li>Shaxsiy ma’lumotlaringiz faqat sizga va ruxsat berilgan adminga ko‘rinadi.</li>
+            </ul>
+            <div class="row" style="margin-top:14px">
+              <a class="btn danger" href="/admin.html" id="adminLink" hidden>Admin panel</a>
+              <button class="btn danger" type="button" id="logoutBtn">Hisobdan chiqish</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="/app.js?v=2"></script>
+<script src="/profile/profile.js?v=2"></script>
+</body>
+</html>

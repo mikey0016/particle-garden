@@ -69,3 +69,37 @@ button:disabled{opacity:.65}
 @keyframes light{to{filter:brightness(1.23);transform:scale(1.04)}}
 @media(max-width:600px){header b{font-size:17px}header button,header .admin-link{font-size:12px;padding:8px 11px}header .row{gap:5px}header{min-height:62px}.under{gap:5px}.under button,.under a{font-size:12px;padding:7px 9px}.stars-bar .st{font-size:16px!important;padding:2px!important}.bar strong{max-width:48%}.feed{padding:16px 12px}.sheet{padding:18px}.send{font-size:14px}input{font-size:16px}#view iframe{height:calc(100dvh - 230px)}}
 @media(prefers-reduced-motion:reduce){.hero img{animation:none}}
+
+/* v14: notifications, rename voting panel */
+.notif-btn{position:relative}
+#notifCount{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:10px;background:#ff5d8f;color:#fff;font:700 10px/18px system-ui;text-align:center;box-shadow:0 0 0 2px #121016}
+.profile-link{display:block;text-align:center;margin:10px 0 14px;padding:11px 16px}
+.rename-panel{margin:16px auto 0;width:min(100%,810px);padding:20px 22px;border:1px solid #35283a;border-radius:20px;background:linear-gradient(160deg,#1a1420,#121017 60%,#17121c)}
+.rename-panel[hidden]{display:none!important}
+.rename-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rename-head h3{font:normal 24px Georgia;margin:6px 0 0;letter-spacing:-.01em;color:#ffe2ee}
+.rename-timer{font:600 13px monospace;color:#ffd7a4;background:#2a2029;border:1px solid #4a3644;border-radius:20px;padding:7px 12px;white-space:nowrap}
+.rename-timer.ended{color:#b8f1d4;border-color:#2e5a46}
+.rename-round{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.rename-note{color:#b9acbc;font-size:13.5px;margin:0}
+.proposal{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#100e15;border:1px solid #2d2633;flex-wrap:wrap}
+.proposal.won{border-color:#b98a3a;background:#241c12}
+.proposal .p-name{font-weight:600;color:#fff0f6;overflow-wrap:anywhere}
+.proposal .p-by{color:#a79cb0;font-size:12px}
+.proposal .p-votes{margin-left:auto;font:600 13px monospace;color:#ffd27f;white-space:nowrap}
+.proposal .vote-btn{padding:7px 13px;border-radius:20px;background:#f9dae5;color:#28141f;font-weight:600;font-size:13px}
+.proposal .vote-btn[disabled]{opacity:.55;cursor:default}
+.proposal .vote-btn.voted{background:#2f3a33;color:#b8f1d4}
+.propose-form{gap:8px;margin-top:4px}
+.propose-form input{flex:1;min-width:140px}
+.rename-history{margin-top:12px;background:#100e15;border:1px solid #2a2531;border-radius:12px;padding:8px 12px}
+.rename-history summary{cursor:pointer;color:#e6cbd7;font-size:13px}
+.rename-history p{margin:8px 0 2px;font-size:13px;color:#c9bccb}
+.notif-list{display:flex;flex-direction:column;gap:8px;max-height:55dvh;overflow-y:auto;margin-top:8px}
+.notif-item{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:#100e15;border:1px solid #2b2532}
+.notif-item.unread{border-color:#7d4f68;background:#1c1420}
+.notif-item b{display:block;color:#ffe0ec;font-size:14px;margin-bottom:3px}
+.notif-item span{color:#c0b4c4;font-size:13px;display:block;line-height:1.45}
+.notif-item time{display:block;color:#8e8396;font-size:11px;margin-top:5px}
+.notif-empty{color:#a79cb0;font-size:14px;padding:14px 2px}
+@media(max-width:600px){.rename-panel{padding:16px 14px;margin-top:10px}.proposal .p-votes{margin-left:0}.propose-form{flex-direction:column;align-items:stretch}.propose-form .send{width:100%}}

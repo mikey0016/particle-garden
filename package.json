@@ -1,0 +1,16 @@
+{
+  "name": "zarralar-bogi",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Zarralar bog‘i — yagona backend, umumiy database va real-time sinxronizatsiya",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/api.test.js",
+    "set-admin": "node scripts/set-admin.js",
+    "backup": "node scripts/backup.js"
+  }
+}
