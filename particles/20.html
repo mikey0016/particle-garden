@@ -211,6 +211,20 @@ img.onload = () => {
       const w = kind === 3 ? Math.max(0, (v - 0.74) / 0.26) : (1 - v) * 0.45;
       A.push(px, py, pz, cr, cg, cb, R(), size, kind, birth, w);
 
+      // Sculpted 3D volumetric back shell so spinning 360 degrees reveals real thickness!
+      if (R() < (isEdge ? 0.58 : 0.28)) {
+        const bz = -pz * 0.88 + 0.06 + (R() - 0.5) * 0.025;
+        const bs = 0.62 + 0.26 * (1 - lit);
+        A.push(px, py, bz, cr * bs, cg * bs, cb * bs * 1.04, R(), size * 0.96, kind, birth + 0.12, w);
+      }
+      // Subtle silhouette side wall bridging front and back (looks carved from 90° side views!)
+      if (isEdge && R() < 0.36) {
+        const tSide = R();
+        const sz = pz + (-pz * 0.88 + 0.06 - pz) * tSide;
+        const ss = 0.68 + 0.24 * Math.sin(tSide * Math.PI);
+        A.push(px, py, sz, cr * ss, cg * ss, cb * ss, R(), size * 0.88, 1, birth + 0.08, w);
+      }
+
       // Collect luminous points for soft silky blooms & drifting embers
       if (maxC > 0.62 && R() < 0.014) {
         GLOW.push(px, py, pz, cr * 0.9, cg * 0.9, cb * 0.95, R(), 1.9 + R() * 1.4, 5, birth + 0.45, 0);
@@ -299,7 +313,8 @@ void main(){
   p.xy+=orbit*vec2(cos(phase),sin(phase))*.28;
   p.xy+=.0038*vec2(sin(phase),cos(phase*.83));
   p.y+=.0028*sin(phase*1.8+uT);
-  gl_Position=vec4(p.x*uF*uZoom/uAsp,p.y*uF*uZoom,.5*wd,wd);
+  float zn=clamp((wd-1.0)/6.0,0.0,1.0)*2.0-1.0;
+  gl_Position=vec4(p.x*uF*uZoom/uAsp,p.y*uF*uZoom,zn*wd,wd);
   gl_PointSize=aD.x*uPx*sqrt(uZoom)*3.0/wd*(1.+.72*sin(g*3.1416)*(1.-step(3.5,k)*(1.-step(5.5,k))));
 }`;
 const fs = `precision mediump float;varying vec4 vC;varying float vS;
@@ -323,19 +338,38 @@ const bind = b => {
   gl.enableVertexAttribArray(aD); gl.vertexAttribPointer(aD, 4, gl.FLOAT, false, s, 28);
 };
 
-let t = 0, last = performance.now(), paused = false, mx = 0, my = 0, ptx = 0, pty = 0, drag = null, zoom = 1, zoomT = 1;
+let t = 0, last = performance.now(), paused = false;
+let yaw = 0, pitch = 0, yawT = 0, pitchT = 0, vx = 0, vy = 0, userMoved = false;
+let drag = null, lastPt = null, zoom = 1, zoomT = 1, F = 1;
+const pts = new Map(); let pinchDist = 0;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; if (reduce) t = 8;
-addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.style.cursor = 'grabbing'; });
-addEventListener('pointermove', e => {
-  if (drag) { mx = (e.clientX - drag[0]) / innerWidth; my = (e.clientY - drag[1]) / innerHeight; }
-  else { ptx = e.clientX / innerWidth * 2 - 1; pty = e.clientY / innerHeight * 2 - 1; }
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture?.(e.pointerId);
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 1) { drag = [e.clientX, e.clientY]; lastPt = [e.clientX, e.clientY]; vx = 0; vy = 0; cv.style.cursor = 'grabbing'; }
+  else if (pts.size === 2) { const a = [...pts.values()]; pinchDist = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]); drag = null; }
 });
-addEventListener('pointerup', () => { drag = null; mx = 0; my = 0; cv.style.cursor = 'grab'; });
-addEventListener('pointerleave', () => { ptx = 0; pty = 0; });
-addEventListener('wheel', e => { e.preventDefault(); zoomT = clamp(zoomT * Math.exp(-e.deltaY * 0.0012), 0.7, 2.0); }, { passive: false });
-addEventListener('keydown', e => { if (e.code === 'Space') { paused = !paused; e.preventDefault(); } if (e.code === 'KeyR') { t = 0; paused = false; } });
-
-let yaw = 0, pitch = 0, F = 1;
+cv.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) {
+    const a = [...pts.values()]; const d = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]);
+    if (pinchDist > 5) zoomT = clamp(zoomT * (d / pinchDist), 0.55, 2.6);
+    pinchDist = d; return;
+  }
+  if (!lastPt) return;
+  const dx = (e.clientX - lastPt[0]) / Math.min(innerWidth, innerHeight);
+  const dy = (e.clientY - lastPt[1]) / Math.min(innerWidth, innerHeight);
+  lastPt = [e.clientX, e.clientY];
+  yawT += dx * 3.6; pitchT = clamp(pitchT + dy * 2.8, -1.42, 1.42);
+  vx = dx * 2.6; vy = dy * 2.0; userMoved = true;
+});
+const endPt = e => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; if (pts.size === 0) { drag = null; lastPt = null; cv.style.cursor = 'grab'; } };
+cv.addEventListener('pointerup', endPt);
+cv.addEventListener('pointercancel', endPt);
+cv.addEventListener('dblclick', () => { yawT = 0; pitchT = 0; zoomT = 1; vx = 0; vy = 0; userMoved = false; t = 0; paused = false; });
+addEventListener('wheel', e => { e.preventDefault(); zoomT = clamp(zoomT * Math.exp(-e.deltaY * 0.0012), 0.55, 2.6); }, { passive: false });
+addEventListener('keydown', e => { if (e.code === 'Space') { paused = !paused; e.preventDefault(); } if (e.code === 'KeyR') { yawT = 0; pitchT = 0; zoomT = 1; vx = 0; vy = 0; userMoved = false; t = 0; paused = false; } });
 function resize() {
   const d = Math.min(devicePixelRatio || 1, 2);
   cv.width = innerWidth * d; cv.height = innerHeight * d;
@@ -356,23 +390,31 @@ window.__SET_TIME = v => { t = v; };
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!paused && !reduce) t += dt;
-  const targetYaw = Math.sin(t * 0.24) * 0.14 + (drag ? -mx * 1.35 : -ptx * 0.18);
-  const targetPitch = Math.sin(t * 0.18 + 1.0) * 0.045 + (drag ? my * 0.75 : pty * 0.08);
-  yaw += (targetYaw - yaw) * 0.06;
-  pitch += (targetPitch - pitch) * 0.06;
-  zoom += (zoomT - zoom) * 0.08;
+  if (!drag) {
+    yawT += vx * 0.06; pitchT = clamp(pitchT + vy * 0.06, -1.42, 1.42);
+    vx *= 0.90; vy *= 0.90;
+  }
+  const idleY = userMoved ? 0 : Math.sin(t * 0.24) * 0.14;
+  const idleP = userMoved ? 0 : Math.sin(t * 0.18 + 1.0) * 0.045;
+  yaw += (yawT + idleY - yaw) * 0.10;
+  pitch += (pitchT + idleP - pitch) * 0.10;
+  zoom += (zoomT - zoom) * 0.09;
 
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   gl.clearColor(0, 0, 0, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniform1f(U.uT, t);
   gl.uniform1f(U.uYaw, yaw);
   gl.uniform1f(U.uPitch, pitch);
   gl.uniform1f(U.uZoom, zoom);
 
+  gl.depthMask(true);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   bind(bA); gl.drawArrays(gl.POINTS, 0, N);
+  gl.depthMask(false);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
   bind(bE); gl.drawArrays(gl.POINTS, 0, NE);
+  gl.depthMask(true);
 
   window.__SCENE_READY = true;
   requestAnimationFrame(frame);

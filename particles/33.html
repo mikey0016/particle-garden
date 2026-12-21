@@ -263,7 +263,7 @@ function updPetals(dt,t){
 // ---------- interaction & loop ----------
 let mx=0,my=0,yaw=0,pitch=.12,base=0,paused=false,t=0,last=performance.now();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-cv.addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+let _oYT=0.0,_oPT=0.12,_oVX=0,_oVY=0,_oD=null,_oU=false;cv.addEventListener('pointerdown',e=>{cv.setPointerCapture?.(e.pointerId);_oD=[e.clientX,e.clientY];_oVX=0;_oVY=0;cv.style.cursor='grabbing'});cv.addEventListener('pointermove',e=>{if(!_oD)return;const dx=(e.clientX-_oD[0])/Math.min(innerWidth,innerHeight),dy=(e.clientY-_oD[1])/Math.min(innerWidth,innerHeight);_oD=[e.clientX,e.clientY];_oYT+=dx*4.0;_oPT=Math.max(-1.42,Math.min(1.42,_oPT+dy*2.9));_oVX=dx*2.4;_oVY=dy*2;_oU=true});cv.addEventListener('pointerup',()=>{_oD=null;cv.style.cursor='grab'});cv.addEventListener('pointercancel',()=>{_oD=null;cv.style.cursor='grab'});cv.addEventListener('dblclick',()=>{_oYT=0.0;_oPT=0.12;_oU=false;t=0;paused=false});
 addEventListener('keydown',e=>{if(e.code==='Space'){paused=!paused;e.preventDefault()}
   if(e.code==='KeyR'){t=0;paused=false;for(const o of fp){spawn(o,false)}}});
 const resize=()=>{const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;gl.viewport(0,0,cv.width,cv.height);gl.uniform1f(U.uDpr,d)};
@@ -277,7 +277,7 @@ function frame(now){
 cv.dataset.time=t;
   const dt=Math.min(.25,(now-last)/1000);last=now;
   if(!paused){t+=dt*(reduce?.24:1);base+=dt*.06;updPetals(dt,t)}
-  yaw+=(base+mx*2.6-yaw)*.06;pitch+=(.12+my*.7-pitch)*.06;
+  if(!_oD){_oYT+=_oVX*.06;_oPT=Math.max(-1.42,Math.min(1.42,_oPT+_oVY*.06));_oVX*=.9;_oVY*=.9;}yaw+=(_oYT+(_oU?0:base)-yaw)*.1;pitch+=(_oPT-pitch)*.1;
   const asp=cv.width/cv.height;
   gl.uniform1f(U.uT,t);gl.uniform1f(U.uYaw,yaw);gl.uniform1f(U.uPitch,pitch);gl.uniform1f(U.uAsp,asp);
   gl.uniform1f(U.uF,Math.min(2.5,3.4*asp/1.45));
