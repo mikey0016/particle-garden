@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zarralar sahna</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#f7f2ed;font:14px system-ui}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#msg{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;color:#c9bac6}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg">Yuklanmoqda…</div>
+<script src="engine.js?v=1"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+const apiEndpoint = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:9174/garden.php' : 'https://zarralar.vilipay.uz/garden.php';
+
+async function loadScene() {
+  const msg = document.getElementById('msg');
+  if (!id) { msg.textContent = 'Sahna topilmadi.'; return; }
+  let item = null;
+  // 1) Try local IndexedDB (instant for freshly uploaded scenes!)
+  try { item = await GardenEngine.customDB.get(id); } catch {}
+  // 2) Try remote server (for all visitors!)
+  if (!item) {
+    try {
+      const r = await fetch(apiEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op: 'get_scene', id })
+      });
+      const j = await r.json();
+      if (j && j.scene) item = j.scene;
+    } catch {}
+  }
+  // 3) Check custom_scenes/<id>.json in static repo (if published via GitHub!)
+  if (!item) {
+    try {
+      const r = await fetch('custom/' + encodeURIComponent(id) + '.json?v=' + Date.now());
+      if (r.ok) item = await r.json();
+    } catch {}
+  }
+  if (!item || !item.image) { msg.textContent = 'Sahna topilmadi.'; return; }
+  document.title = item.name || 'Zarralar sahna';
+  const im = new Image();
+  im.onload = () => {
+    msg.remove();
+    window.__controller = GardenEngine.mountParticleScene(document.getElementById('c'), im, {
+      hue: item.hue || '#ffb4c8',
+      gain: item.gain || 1.55,
+      seed: item.seed || 77,
+      edgeSoft: item.edgeSoft || 1.0
+    });
+  };
+  im.onerror = () => { msg.textContent = 'Rasm yuklanmadi.'; };
+  im.src = item.image;
+}
+loadScene();
+addEventListener('keydown', e => {
+  if (e.code === 'KeyR' && window.__controller) window.__controller.replay();
+});
+</script>
+</body>
+</html>
