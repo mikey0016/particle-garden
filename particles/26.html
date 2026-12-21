@@ -95,7 +95,7 @@ img.onload = () => {
 
   let TH = blur(MASK, 14); TH = blur(TH, 14);
   const LB = blur(LUM, 3);
-  const Z = i => -Math.sqrt(TH[i]) * 0.30 - LB[i] * 0.14;
+  const Z = i => -Math.sqrt(TH[i]) * 0.11 - LB[i] * 0.055;
   const KL = [-0.45, 0.6, -0.65];
   const KLen = Math.hypot(KL[0], KL[1], KL[2]);
 
@@ -103,7 +103,7 @@ img.onload = () => {
   const brightPts = [];
 
   // Subtle deep atmospheric backdrop stars & distant depth dust (Dead Knight vibe!)
-  const nStars = 520;
+  const nStars = 160;
   for (let i = 0; i < nStars; i++) {
     const z = 0.6 + Math.pow(R(), 1.3) * 3.4;
     const x = (R() * 2 - 1) * (W * 0.95 + z * 0.55);
@@ -211,18 +211,18 @@ img.onload = () => {
       const w = kind === 3 ? Math.max(0, (v - 0.74) / 0.26) : (1 - v) * 0.45;
       A.push(px, py, pz, cr, cg, cb, R(), size, kind, birth, w);
 
-      // Sculpted 3D volumetric back shell so spinning 360 degrees reveals real thickness!
-      if (R() < (isEdge ? 0.58 : 0.28)) {
-        const bz = -pz * 0.88 + 0.06 + (R() - 0.5) * 0.025;
-        const bs = 0.62 + 0.26 * (1 - lit);
-        A.push(px, py, bz, cr * bs, cg * bs, cb * bs * 1.04, R(), size * 0.96, kind, birth + 0.12, w);
+      // Tightly fused solid 3D body: continuous core + glued back surface (ZERO split gap!)
+      const bz = -pz * 0.92;
+      const thick = Math.abs(bz - pz);
+      if (thick > 0.015 && R() < (isEdge ? 0.72 : 0.38)) {
+        const uFill = R();
+        const fz = pz + (bz - pz) * uFill;
+        const fs = 0.72 + 0.24 * (1 - uFill);
+        A.push(px, py, fz, cr * fs, cg * fs, cb * fs * 1.02, R(), size * 1.06, kind, birth + 0.05, w);
       }
-      // Subtle silhouette side wall bridging front and back (looks carved from 90° side views!)
-      if (isEdge && R() < 0.36) {
-        const tSide = R();
-        const sz = pz + (-pz * 0.88 + 0.06 - pz) * tSide;
-        const ss = 0.68 + 0.24 * Math.sin(tSide * Math.PI);
-        A.push(px, py, sz, cr * ss, cg * ss, cb * ss, R(), size * 0.88, 1, birth + 0.08, w);
+      if (R() < 0.34) {
+        const bs = 0.76 + 0.18 * (1 - lit);
+        A.push(px, py, bz, cr * bs, cg * bs, cb * bs * 1.03, R(), size * 1.04, kind, birth + 0.06, w);
       }
 
       // Collect luminous points for soft silky blooms & drifting embers
@@ -239,7 +239,7 @@ img.onload = () => {
   const maxBigGlow = 8;
   for (let i = 0; i < maxBigGlow && brightPts.length > 0; i++) {
     const bp = brightPts[Math.floor(R() * brightPts.length)];
-    GLOW.push(bp[0], bp[1], bp[2] + 0.08, bp[3] * 0.55 + ACC[0] * 0.25, bp[4] * 0.55 + ACC[1] * 0.25, bp[5] * 0.55 + ACC[2] * 0.25, R(), 110 + R() * 90, 5, 0.9 + i * 0.15, 0);
+    GLOW.push(bp[0], bp[1], bp[2], bp[3] * 0.55 + ACC[0] * 0.25, bp[4] * 0.55 + ACC[1] * 0.25, bp[5] * 0.55 + ACC[2] * 0.25, R(), 110 + R() * 90, 5, 0.9 + i * 0.15, 0);
   }
 
   // Rising glowing firefly embers tinted to the scene's accent hue (Dead Knight signature motion!)
@@ -249,20 +249,14 @@ img.onload = () => {
     const bp = fromArt ? brightPts[Math.floor(R() * brightPts.length)] : null;
     const ex = bp ? bp[0] + (R() - 0.5) * 0.18 : (R() - 0.5) * W * 1.15;
     const ey = bp ? bp[1] + (R() - 0.5) * 0.12 : -H * 0.52 + R() * H * 0.28;
-    const ez = bp ? bp[2] - 0.06 : (R() - 0.5) * 0.7;
+    const ez = bp ? bp[2] : (R() - 0.5) * 0.7;
     const ec = fromArt
       ? [clamp(bp[3] * 0.65 + ACC[0] * 0.45), clamp(bp[4] * 0.65 + ACC[1] * 0.45), clamp(bp[5] * 0.65 + ACC[2] * 0.45)]
       : [clamp(ACC[0] * 0.85 + 0.15), clamp(ACC[1] * 0.85 + 0.15), clamp(ACC[2] * 0.85 + 0.15)];
     Em.push(ex, ey, ez, ec[0], ec[1], ec[2], R(), 0.55 + R() * 0.75, 4, 1.4 + R() * 3.0, 0);
   }
 
-  // Foreground gentle depth dust
-  for (let i = 0; i < 60; i++) {
-    const fx = (R() * 2 - 1) * W * 0.7;
-    const fy = (R() * 2 - 1) * H * 0.55;
-    const fz = -0.55 - R() * 0.45;
-    FRONT.push(fx, fy, fz, ACC[0] * 0.5 + 0.3, ACC[1] * 0.5 + 0.3, ACC[2] * 0.5 + 0.35, R(), 0.42 + R() * 0.5, 3, 0.6 + R() * 1.6, 0.4);
-  }
+  // Keep foreground crystal clear so sculpture stays unified and crisp
 
   const ALL = BACK.concat(A, FRONT);
   N = ALL.length / 11;
@@ -297,13 +291,13 @@ void main(){
     g=uT>aD.z?1.:0.;e=1.;
     vC=vec4(aC.rgb,g*smoothstep(0.,.45,tt)*(1.-smoothstep(life*.58,life,tt))*(.45+.55*sin(uT*6.5+rnd*50.)));
   }else{
-    vec3 st=p+vec3(sin(rnd*91.)*.82,-.65-fract(rnd*17.)*.82,cos(rnd*53.)*.72);
+    vec3 st=p+vec3(sin(rnd*91.)*.42,-.38-fract(rnd*17.)*.42,cos(rnd*53.)*.34);
     if(k>2.5)st=p-vec3(0.,.22*fract(rnd*7.),0.);
     p=mix(st,p,e);
     if(k>.5&&k<1.5){p+=vec3(sin(uT*.95+p.y*3.2),cos(uT*.75+p.x*4.0),0.)*.0055*w*g;}
     if(k>2.5&&k<3.5){p.x+=sin(uT*1.25+p.x*2.+p.z*1.4)*.022*w*g;p.z+=cos(uT*.9+p.x*1.6)*.008*w*g;}
     float tw=.88+.12*sin(uT*1.65+rnd*40.);
-    vC=vec4(aC.rgb*tw+(1.-g)*vec3(.38,.32,.36),smoothstep(0.,.25,age)*(.74+.26*e));
+    vC=vec4(aC.rgb*tw+(1.-g)*vec3(.32,.28,.32),smoothstep(0.,.20,age)*(.88+.12*e));
   }
   float cy=cos(uYaw),sy=sin(uYaw);p=vec3(cy*p.x+sy*p.z,p.y,-sy*p.x+cy*p.z);
   float cp=cos(uPitch),sp=sin(uPitch);p=vec3(p.x,cp*p.y-sp*p.z,sp*p.y+cp*p.z);
@@ -321,7 +315,7 @@ const fs = `precision mediump float;varying vec4 vC;varying float vS;
 void main(){
   float d=length(gl_PointCoord-.5);
   if(d>.5||vC.a<.004)discard;
-  float a=vS>.5?pow(1.-2.*d,2.):smoothstep(.5,.24,d);
+  float a=vS>.5?pow(1.-2.*d,2.):smoothstep(.5,.14,d);
   gl_FragColor=vec4(pow(max(vC.rgb,vec3(0.)),vec3(.91))*1.09,vC.a*a);
 }`;
 const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
@@ -380,7 +374,7 @@ function resize() {
   F = Math.min(2.85, 2.85 * asp / Math.max(0.55, W * 0.52) * 0.94);
   gl.uniform1f(U.uAsp, asp);
   gl.uniform1f(U.uF, F);
-  gl.uniform1f(U.uPx, Math.max(1.2, STEP * cv.height * 0.5 * F * 1.18));
+  gl.uniform1f(U.uPx, Math.max(1.35, STEP * cv.height * 0.5 * F * 1.42));
 }
 addEventListener('resize', resize);
 
