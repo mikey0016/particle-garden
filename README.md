@@ -91,10 +91,21 @@ birinchi kirishda serverga ko‘chiriladi.
 
 ## Productionga chiqarish
 
-Frontend API manzilini shunday tanlaydi: `zarralar.vilipay.uz` da — shu domen (`/api`),
-`127.0.0.1`/`localhost` da — `http://127.0.0.1:9174`, boshqa joyda —
-`https://zarralar.vilipay.uz` (yoki `window.GARDEN_API` orqali majburan o‘rnatiladi).
-Shu sababli `node server.js` ni `zarralar.vilipay.uz` domeni orqasida (HTTPS reverse proxy
-bilan) ishga tushiring; eski `garden.php` endi frontend tomonidan ishlatilmaydi.
+Sayt ildiz domenida (`/`) yoki kichik yo‘lda (`/particle-garden/`) ishlay oladi: barcha ichki
+havolalar nisbiy. `/profile` avtomatik `/profile/` ga yo‘naltiriladi.
+
+Backend manzili `config.js` dagi `window.GARDEN_API` orqali sozlanadi. Bo‘sh bo‘lsa:
+- `127.0.0.1`/`localhost` — `http://127.0.0.1:9174`
+- `*.github.io` (GitHub Pages) — `https://zarralar.vilipay.uz`
+- boshqa domenlar — shu domen (sayt va API bitta serverda).
+
+**Muhim:** GitHub Pages faqat statik fayllarni ko‘rsatadi, Node backend va `/api` u yerda
+ishlamaydi. Shuning uchun `node server.js` ni alohida ochiq manzilda (HTTPS) ishga tushiring
+va `config.js` da `window.GARDEN_API = 'https://sizning-backend-manzilingiz';` deb yozing.
+Yoki `node server.js` ni `zarralar.vilipay.uz` domeni orqasida (HTTPS reverse proxy bilan)
+ishga tushiring — u holda `config.js` o‘zgartirilmaydi; eski `garden.php` endi frontend
+tomonidan ishlatilmaydi. Backend topilmasa, sahifa oxirida ogohlantirish chiqadi va faqat
+statik galereya ko‘rinadi.
+
 Mavjud remote `garden.php` bazasi bo‘sh (stats/counts bo‘sh) edi; eski `custom/index.json`
 yozuvlari galereyada zaxira sifatida ko‘rinishda qoladi.

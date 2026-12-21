@@ -227,7 +227,7 @@
       const hash = link.split('#')[1] || '';
       if (hash) location.hash = hash;
     } else if (link.startsWith('/profile')) {
-      location.href = link.replace(/^\//, '');
+      location.href = 'profile/' + (link.includes('#') ? '#' + link.split('#')[1] : '');
     } else if (link.startsWith('/admin.html')) {
       location.href = 'admin.html' + (link.includes('#') ? '#' + link.split('#')[1] : '');
     } else if (/^https?:\/\//.test(link)) {

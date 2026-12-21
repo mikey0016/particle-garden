@@ -37,10 +37,10 @@ const STATIC_ROUTES = {
   '/index.html': 'index.html',
   '/admin.html': 'admin.html',
   '/viewer.html': 'viewer.html',
-  '/profile': 'profile/index.html',
   '/profile/': 'profile/index.html',
   '/profile/index.html': 'profile/index.html',
   '/profile/profile.js': 'profile/profile.js',
+  '/config.js': 'config.js',
   '/social.css': 'social.css',
   '/social.js': 'social.js',
   '/app.js': 'app.js',
@@ -337,6 +337,10 @@ const server = http.createServer(async (req, res) => {
   catch { return sendJson(res, 400, { error: 'Noto‘g‘ri so‘rov.' }); }
 
   try {
+    if (url.pathname === '/profile') {
+      res.writeHead(302, { Location: '/profile/' + url.search });
+      return res.end();
+    }
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       await handleApi(req, res, url);
     } else if (req.method === 'GET' || req.method === 'HEAD') {

@@ -215,7 +215,7 @@
 
   function renderReferral() {
     const u = profile.user;
-    const link = location.origin + '/index.html?ref=' + encodeURIComponent(u.ref_code);
+    const link = new URL('../index.html?ref=' + encodeURIComponent(u.ref_code), location.href).href;
     el('refLink').value = link;
     el('refCode').textContent = u.ref_code;
     const s = profile.stats;
@@ -407,10 +407,11 @@
     const nid = Number(item.dataset.nid);
     try { await G.api('POST', '/api/notifications/read', { id: nid }); } catch {}
     const link = item.dataset.link || '';
+    const hash = link.includes('#') ? '#' + link.split('#')[1] : '';
     if (link.startsWith('/profile#')) { await loadProfile(); setTab(link.split('#')[1] || 'overview'); return; }
     if (link.startsWith('/profile')) { await loadProfile(); setTab('overview'); return; }
-    if (link.startsWith('/index.html')) { location.href = link; return; }
-    if (link.startsWith('/admin.html')) { location.href = link; return; }
+    if (link.startsWith('/index.html')) { location.href = '../index.html' + hash; return; }
+    if (link.startsWith('/admin.html')) { location.href = '../admin.html' + hash; return; }
     await loadProfile();
   });
 

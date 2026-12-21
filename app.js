@@ -21,7 +21,20 @@
       return location.port === '9174' ? '' : 'http://127.0.0.1:9174';
     }
     if (h === 'zarralar.vilipay.uz') return '';
-    return 'https://zarralar.vilipay.uz';
+    if (h.endsWith('.github.io')) return 'https://zarralar.vilipay.uz';
+    return '';
+  }
+  function setBackendWarning(show, message) {
+    let box = document.getElementById('backendWarn');
+    if (!show) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'backendWarn';
+      box.setAttribute('role', 'status');
+      box.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:300;max-width:94vw;padding:11px 16px;border-radius:14px;background:#3b1a22;border:1px solid #7c3447;color:#ffd7df;font:13px system-ui;text-align:center;box-shadow:0 10px 28px #000a';
+      document.body.append(box);
+    }
+    box.textContent = message || 'Server bilan aloqa yo‘q. Umumiy reyting, ovoz berish va hisob funksiyalari uchun backend server ishlashi kerak.';
   }
   const base = resolveBase();
   const apiUrl = p => base + p;
@@ -94,9 +107,11 @@
         const st = await api('GET', '/api/state');
         Garden.state = st;
         clockOffset = st.now - Date.now();
+        setBackendWarning(false);
         emit('state', st);
         return st;
       } catch (e) {
+        setBackendWarning(true);
         emit('offline', e);
         return Garden.state;
       } finally {

@@ -284,7 +284,7 @@
           <b>${esc(it.name)}</b>
           <small>${esc(it.date || '')}</small>
           <div class="acts">
-            <a href="/index.html#custom/${encodeURIComponent(it.id)}" target="_blank" rel="noopener">Ko‘rish ↗</a>
+            <a href="index.html#custom/${encodeURIComponent(it.id)}" target="_blank" rel="noopener">Ko‘rish ↗</a>
             <button class="del" type="button" data-del-scene="${esc(it.id)}">O‘chirish</button>
           </div>
         </div>
