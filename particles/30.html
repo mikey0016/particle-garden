@@ -207,7 +207,7 @@ const bind=b=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);const s=44;
   gl.enableVertexAttribArray(aD);gl.vertexAttribPointer(aD,4,gl.FLOAT,false,s,28)};
 let t=0,last=performance.now(),paused=false,mx=0,my=0,yaw=.14,pitch=-.07,F=1,drag=null;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)t=12;
-let _oYT=0.14,_oPT=-0.07,_oVX=0,_oVY=0,_oD=null,_oU=false;addEventListener('pointerdown',e=>{_oD=[e.clientX,e.clientY];_oVX=0;_oVY=0;cv.style.cursor='grabbing'});addEventListener('pointermove',e=>{if(!_oD)return;const dx=(e.clientX-_oD[0])/Math.min(innerWidth,innerHeight),dy=(e.clientY-_oD[1])/Math.min(innerWidth,innerHeight);_oD=[e.clientX,e.clientY];_oYT+=dx*3.8;_oPT=Math.max(-1.42,Math.min(1.42,_oPT+dy*2.8));_oVX=dx*2.4;_oVY=dy*2;_oU=true});addEventListener('pointerup',()=>{_oD=null;cv.style.cursor='grab'});addEventListener('dblclick',()=>{_oYT=0.14;_oPT=-0.07;_oU=false;t=0;paused=false});
+let _zC=1,_zT=1;cv.style.cursor='zoom-in';addEventListener('wheel',e=>{e.preventDefault();_zT=Math.max(.72,Math.min(2.8,_zT*Math.exp(-e.deltaY*.0014)))},{passive:false});addEventListener('dblclick',()=>{_zT=1;t=0;paused=false});addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')_zT=Math.min(2.8,_zT*1.18);if(e.key==='-')_zT=Math.max(.72,_zT/1.18)});
 addEventListener('keydown',e=>{if(e.code==='Space'){paused=!paused;e.preventDefault()}if(e.code==='KeyR'){t=0;paused=false}});
 function resize(){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;gl.viewport(0,0,cv.width,cv.height);
   const asp=cv.width/cv.height;F=Math.min(2.85,2.85*asp/.75*.96);
@@ -229,9 +229,9 @@ cv.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clie
 function frame(now){
 cv.dataset.time=t;
   if((_n++&15)===0)_ok=_chk();
-  gl.uniform1f(U.uF,F*_ok);gl.uniform1f(U.uPx,STEP*cv.height/2*F*1.15*_ok);
+  gl.uniform1f(U.uF,F*_zC*_ok);gl.uniform1f(U.uPx,STEP*cv.height/2*F*Math.sqrt(_zC)*1.15*_ok);
   const dt=Math.min(.25,(now-last)/1000);last=now;if(!paused)t+=dt*(reduce?.24:1);
-  if(!_oD){_oYT+=_oVX*.06;_oPT=Math.max(-1.42,Math.min(1.42,_oPT+_oVY*.06));_oVX*=.9;_oVY*=.9;}yaw+=(_oYT+(_oU?0:.04*Math.sin(t*.25))-yaw)*.1;pitch+=(_oPT+(_oU?0:.012*Math.sin(t*.19))-pitch)*.1;
+  _zC+=(_zT-_zC)*.1;yaw+=(.14+.03*Math.sin(t*.22)-yaw)*.06;pitch+=(-.07+.01*Math.sin(t*.17)-pitch)*.06;
   gl.uniform1f(U.uT,t);gl.uniform1f(U.uYaw,yaw);gl.uniform1f(U.uPitch,pitch);
   gl.uniform2f(U.uMo,(MOUTH[0]-.5)*2*.75,(.5-MOUTH[1])*2);
   gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);

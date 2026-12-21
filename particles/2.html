@@ -7,7 +7,7 @@
 <title>02-daraxt-va-nur</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -30,11 +30,11 @@ let N = 0, NE = 0, STEP = 0, bA = null, bE = null, imgAspect = 1;
 const img = new Image();
 img.onload = () => {
   imgAspect = img.width / img.height;
-  // Target crisp high-res density like Dead Knight (GW=520 for portrait, scaled cleanly for landscape/square)
-  const targetArea = 270000;
+  // High-res silky sampling like Dead Knight
+  const targetArea = 285000;
   let GW = Math.round(Math.sqrt(targetArea * imgAspect));
   let GH = Math.round(GW / imgAspect);
-  if (GW > 620) { GW = 620; GH = Math.round(GW / imgAspect); }
+  if (GW > 660) { GW = 660; GH = Math.round(GW / imgAspect); }
   if (GH > 620) { GH = 620; GW = Math.round(GH * imgAspect); }
 
   const oc = document.createElement('canvas'); oc.width = GW; oc.height = GH;
@@ -57,18 +57,13 @@ img.onload = () => {
     MASK[i] = mx > 0.055 ? 1 : 0;
   }
 
-  // Detect whether image has a bright/gray canvas background (like cat, knights, forests)
   let bSum = 0, bCnt = 0;
-  for (let x = 0; x < GW; x++) {
-    bSum += LUM[x] + LUM[(GH - 1) * GW + x]; bCnt += 2;
-  }
-  for (let y = 0; y < GH; y++) {
-    bSum += LUM[y * GW] + LUM[y * GW + GW - 1]; bCnt += 2;
-  }
+  for (let x = 0; x < GW; x++) { bSum += LUM[x] + LUM[(GH - 1) * GW + x]; bCnt += 2; }
+  for (let y = 0; y < GH; y++) { bSum += LUM[y * GW] + LUM[y * GW + GW - 1]; bCnt += 2; }
   const bgAvg = bSum / Math.max(1, bCnt);
-  const fullCanvas = bgAvg > 0.085;
+  const fullCanvas = bgAvg > 0.08;
 
-  // Exact Dead Knight two-pass smooth silhouette thickness + luminance relief depth
+  // Smooth Dead Knight relief depth
   const blur = (src, rad) => {
     const tmp = new Float32Array(n), out = new Float32Array(n);
     const inv = 1 / (2 * rad + 1);
@@ -95,55 +90,102 @@ img.onload = () => {
 
   let TH = blur(MASK, 14); TH = blur(TH, 14);
   const LB = blur(LUM, 3);
-  const Z = i => -Math.sqrt(TH[i]) * 0.11 - LB[i] * 0.055;
+  const Z = i => -Math.sqrt(TH[i]) * 0.14 - LB[i] * 0.07;
   const KL = [-0.45, 0.6, -0.65];
   const KLen = Math.hypot(KL[0], KL[1], KL[2]);
 
-  const A = [], BACK = [], FRONT = [], GLOW = [], Em = [];
+  const A = [], BACK = [], GLOW = [], Em = [];
   const brightPts = [];
 
-  // Subtle deep atmospheric backdrop stars & distant depth dust (Dead Knight vibe!)
-  const nStars = 160;
-  for (let i = 0; i < nStars; i++) {
-    const z = 0.6 + Math.pow(R(), 1.3) * 3.4;
-    const x = (R() * 2 - 1) * (W * 0.95 + z * 0.55);
-    const y = (R() * 2 - 1) * (H * 0.62 + z * 0.35);
-    const fog = Math.exp(-z * 0.36);
-    const tint = 0.45 + 0.55 * R();
+  // FULL-SCREEN Dead Knight atmosphere: expansive wide starfield + floating meadow/mist ground extending edge-to-edge!
+  const skySpanX = 5.4, skySpanY = 2.8;
+  for (let i = 0; i < 1400; i++) {
+    const z = 0.7 + Math.pow(R(), 1.15) * 4.8;
+    const x = (R() * 2 - 1) * (skySpanX + z * 0.55);
+    const y = (R() * 2 - 1) * (skySpanY + z * 0.25);
+    const fog = Math.exp(-z * 0.30);
+    const tone = 0.35 + 0.65 * R();
     BACK.push(
       x, y, z,
-      (0.55 * tint + ACC[0] * 0.45) * fog * 0.68,
-      (0.55 * tint + ACC[1] * 0.45) * fog * 0.68,
-      (0.62 * tint + ACC[2] * 0.45) * fog * 0.72,
-      R(), 0.45 + R() * 0.95, 0, 0.4 + R() * 2.0, 0
+      (0.45 * tone + ACC[0] * 0.55) * fog * 0.58,
+      (0.45 * tone + ACC[1] * 0.55) * fog * 0.58,
+      (0.52 * tone + ACC[2] * 0.55) * fog * 0.62,
+      R(), 0.42 + R() * 0.85, 0, 0.25 + R() * 1.8, 0
     );
   }
 
-  // Soft atmospheric horizon mist glow behind full-canvas / landscape scenes (like Dead Knight's moon mist)
-  if (fullCanvas || imgAspect >= 1.15) {
-    for (let i = 0; i < 24; i++) {
-      const mx = (R() - 0.5) * W * 1.1;
-      const my = -H * 0.38 + (R() - 0.5) * H * 0.25;
-      const mz = 1.0 + R() * 1.6;
-      GLOW.push(mx, my, mz, ACC[0] * 0.28 + 0.14, ACC[1] * 0.26 + 0.14, ACC[2] * 0.30 + 0.16, R(), 130 + R() * 130, 5, 0.8 + R() * 1.2, 0);
+  // Expansive ground/horizon atmospheric particle drift spanning the full widescreen width (like Dead Knight's grass & mist!)
+  const gyBase = -H * 0.49;
+  for (let i = 0; i < 3200; i++) {
+    const z = 0.15 + Math.pow(R(), 1.25) * 4.2;
+    const x = (R() * 2 - 1) * (3.8 + z * 0.9);
+    const y = gyBase - R() * 0.24 + (R() - 0.5) * 0.10 + z * 0.03;
+    const fog = Math.exp(-z * 0.44);
+    const fadeEdge = Math.max(0, 1 - Math.abs(x) / (4.1 + z * 0.9));
+    const c = (0.14 + 0.34 * R()) * fog * (0.4 + 0.6 * fadeEdge);
+    BACK.push(
+      x, y, z,
+      c * (0.45 + ACC[0] * 0.65),
+      c * (0.45 + ACC[1] * 0.60),
+      c * (0.50 + ACC[2] * 0.65),
+      R(), 0.52 + R() * 0.65, 3, 0.2 + R() * 1.6 + Math.abs(x) * 0.18, 0.35 + R() * 0.55
+    );
+  }
+
+  // Soft wide atmospheric horizon mist & ambient nebula glows spanning the ENTIRE viewport!
+  for (let i = 0; i < 52; i++) {
+    const gx = (R() * 2 - 1) * 4.2;
+    const gy = -H * 0.42 + R() * H * 0.22;
+    const gz = 0.9 + R() * 2.4;
+    GLOW.push(gx, gy, gz, ACC[0] * 0.32 + 0.14, ACC[1] * 0.30 + 0.14, ACC[2] * 0.36 + 0.16, R(), 170 + R() * 170, 5, 0.5 + R() * 1.2, 0);
+  }
+  for (let i = 0; i < 10; i++) {
+    const gx = (R() * 2 - 1) * 2.4;
+    const gy = (R() * 2 - 1) * 0.95;
+    const gz = 1.6 + R() * 1.5;
+    GLOW.push(gx, gy, gz, ACC[0] * 0.30 + 0.08, ACC[1] * 0.28 + 0.08, ACC[2] * 0.34 + 0.10, R(), 240 + R() * 190, 5, 0.6 + R() * 1.2, 0);
+  }
+
+  // Soft side extension wisps for portrait artworks so left/right widescreen space flows seamlessly out of the art!
+  if (imgAspect < 1.15) {
+    for (let y = 2; y < GH - 2; y += 5) {
+      for (const side of [0, 1]) {
+        const sx = side ? GW - 3 : 2;
+        const i = y * GW + sx;
+        const r0 = RA[i], g0 = GA[i], b0 = BA[i];
+        const maxC = Math.max(r0, g0, b0);
+        if (maxC < 0.06) continue;
+        const v = y / GH;
+        const py = (0.5 - v) * H;
+        for (let k = 0; k < 5; k++) {
+          const dist = 0.04 + Math.pow(R(), 1.45) * 2.35;
+          const px = (side ? 0.5 : -0.5) * W + (side ? dist : -dist);
+          const fade = Math.exp(-dist * 1.35) * 0.52;
+          BACK.push(
+            px, py + (R() - 0.5) * 0.08, 0.25 + dist * 0.45,
+            r0 * fade * 0.85, g0 * fade * 0.85, b0 * fade * 0.90,
+            R(), 0.55 + R() * 0.75, 3, 0.6 + dist * 0.45 + R() * 0.8, 0.25
+          );
+        }
+      }
     }
   }
 
-  // Main Dead Knight sculpted particle sampling
+  // Crisp luminous main sculpture particles (front-facing unified single surface — razor sharp & fast!)
   const gamma = CFG.gain > 1.85 ? 0.78 : 0.86;
   const boost = Math.min(1.36, Math.max(1.06, 0.90 + CFG.gain * 0.20));
 
   for (let y = 1; y < GH - 1; y++) {
     const v = y / GH;
     const edgeV = fullCanvas
-      ? Math.min(1, v / 0.055, (1 - v) / 0.055)
-      : Math.min(1, v / 0.015, (1 - v) / 0.015);
+      ? Math.min(1, v / 0.09, (1 - v) / 0.09)
+      : Math.min(1, v / 0.02, (1 - v) / 0.02);
     for (let x = 1; x < GW - 1; x++) {
       const u = x / GW;
       const edgeU = fullCanvas
-        ? Math.min(1, u / 0.055, (1 - u) / 0.055)
-        : Math.min(1, u / 0.015, (1 - u) / 0.015);
-      const edgeFade = Math.min(edgeU, edgeV);
+        ? Math.min(1, u / 0.14, (1 - u) / 0.14)
+        : Math.min(1, u / 0.02, (1 - u) / 0.02);
+      const edgeFade = edgeU * edgeV;
 
       const i = y * GW + x;
       const r0 = RA[i], g0 = GA[i], b0 = BA[i];
@@ -151,7 +193,7 @@ img.onload = () => {
       const l = LUM[i];
       if (!fullCanvas && maxC < 0.032) continue;
       if (fullCanvas && maxC < 0.016) continue;
-      if (edgeFade < 1 && R() > edgeFade * edgeFade) continue;
+      if (edgeFade < 1 && R() > Math.pow(edgeFade, 1.35)) continue;
 
       const gx = LUM[i + 1] - LUM[i - 1];
       const gy = LUM[i + GW] - LUM[i - GW];
@@ -159,23 +201,20 @@ img.onload = () => {
       const isEdge = gm > 0.22 && maxC > 0.20;
       const L = clamp(Math.pow(Math.max(0, (maxC - 0.025) / 0.975), gamma) * boost, 0, 1.35);
 
-      // Exact Dead Knight importance sampling (dense glowing core + crisp silhouette edges!)
       const prob = isEdge
-        ? 0.96
+        ? 0.98
         : fullCanvas
-          ? 0.34 + 0.66 * Math.min(1, L * L + SAT[i] * 0.45)
-          : 0.20 + 0.80 * Math.min(1, L * L + SAT[i] * 0.35);
+          ? 0.42 + 0.58 * Math.min(1, L * L + SAT[i] * 0.45)
+          : 0.28 + 0.72 * Math.min(1, L * L + SAT[i] * 0.35);
       if (R() > prob) continue;
 
-      // Sculptural 3D normal & Lambertian lighting
       const dzx = Z(i + 1) - Z(i - 1), dzy = Z(i - GW) - Z(i + GW);
       const nnx = -dzx * 38, nny = -dzy * 38, nnz = -1;
       const nl = Math.hypot(nnx, nny, nnz) || 1;
       const lit = Math.max(0, (nnx * KL[0] + nny * KL[1] + nnz * KL[2]) / (nl * KLen));
       const shade = 0.78 + 0.42 * lit;
 
-      // Vibrant jewel color fidelity (preserves every artwork's true colors!)
-      const satBoost = 1.14;
+      const satBoost = 1.15;
       let cr = clamp(l + (r0 - l) * satBoost);
       let cg = clamp(l + (g0 - l) * satBoost);
       let cb = clamp(l + (b0 - l) * satBoost);
@@ -183,82 +222,54 @@ img.onload = () => {
       cg = Math.pow(cg, gamma) * boost * shade;
       cb = Math.pow(cb, gamma) * boost * shade;
 
-      // Soft bright cinematic rim accent on high-contrast details (Dead Knight style — NO spikes!)
-      let size = 0.38 + Math.min(1, L) * 0.34;
+      let size = 0.40 + Math.min(1, L) * 0.34;
       if (isEdge) {
         cr = Math.min(1.0, cr + 0.14 * (0.5 + 0.5 * ACC[0]));
         cg = Math.min(1.0, cg + 0.14 * (0.5 + 0.5 * ACC[1]));
         cb = Math.min(1.0, cb + 0.14 * (0.5 + 0.5 * ACC[2]));
-        size = 0.46;
+        size = 0.48;
       }
       if (L > 0.86 && R() < 0.045) {
         cr = Math.min(1, cr * 0.65 + 0.38);
         cg = Math.min(1, cg * 0.65 + 0.38);
         cb = Math.min(1, cb * 0.65 + 0.38);
-        size = 0.74;
+        size = 0.76;
       }
-      // Gentle filmic shoulder so bright lilies/moons stay richly detailed
       const tone = c => Math.min(1, c / (1 + Math.max(0, c - 0.86) * 0.7));
       cr = tone(cr); cg = tone(cg); cb = tone(cb);
 
-      const px = (u - 0.5) * W + (R() - 0.5) * STEP * 0.82;
-      const py = (0.5 - v) * H + (R() - 0.5) * STEP * 0.82;
-      const pz = Z(i) + (R() - 0.5) * 0.012;
+      const px = (u - 0.5) * W + (R() - 0.5) * STEP * 0.78;
+      const py = (0.5 - v) * H + (R() - 0.5) * STEP * 0.78;
+      const pz = Z(i) + (R() - 0.5) * 0.008;
 
-      // Bottom-to-top cinematic assembly wave + subtle wave kind
-      const birth = 0.15 + (1 - v) * 2.2 + R() * 0.65;
+      const birth = 0.15 + (1 - v) * 2.0 + R() * 0.55;
       const kind = isEdge ? 1 : (v > 0.74 ? 3 : 0);
-      const w = kind === 3 ? Math.max(0, (v - 0.74) / 0.26) : (1 - v) * 0.45;
+      const w = kind === 3 ? Math.max(0, (v - 0.74) / 0.26) : (1 - v) * 0.42;
       A.push(px, py, pz, cr, cg, cb, R(), size, kind, birth, w);
 
-      // Tightly fused solid 3D body: continuous core + glued back surface (ZERO split gap!)
-      const bz = -pz * 0.92;
-      const thick = Math.abs(bz - pz);
-      if (thick > 0.015 && R() < (isEdge ? 0.72 : 0.38)) {
-        const uFill = R();
-        const fz = pz + (bz - pz) * uFill;
-        const fs = 0.72 + 0.24 * (1 - uFill);
-        A.push(px, py, fz, cr * fs, cg * fs, cb * fs * 1.02, R(), size * 1.06, kind, birth + 0.05, w);
+      if (maxC > 0.60 && R() < 0.015) {
+        GLOW.push(px, py, pz, cr * 0.85, cg * 0.85, cb * 0.90, R(), 1.9 + R() * 1.3, 5, birth + 0.45, 0);
       }
-      if (R() < 0.34) {
-        const bs = 0.76 + 0.18 * (1 - lit);
-        A.push(px, py, bz, cr * bs, cg * bs, cb * bs * 1.03, R(), size * 1.04, kind, birth + 0.06, w);
-      }
-
-      // Collect luminous points for soft silky blooms & drifting embers
-      if (maxC > 0.62 && R() < 0.014) {
-        GLOW.push(px, py, pz, cr * 0.9, cg * 0.9, cb * 0.95, R(), 1.9 + R() * 1.4, 5, birth + 0.45, 0);
-      }
-      if (maxC > 0.48 && R() < 0.012 && brightPts.length < 1800) {
-        brightPts.push([px, py, pz, cr, cg, cb, birth]);
+      if (maxC > 0.46 && R() < 0.012 && brightPts.length < 1800) {
+        brightPts.push([px, py, pz, cr, cg, cb]);
       }
     }
   }
 
-  // Cap large ambient soft halo blooms tucked behind focal highlights
-  const maxBigGlow = 8;
-  for (let i = 0; i < maxBigGlow && brightPts.length > 0; i++) {
-    const bp = brightPts[Math.floor(R() * brightPts.length)];
-    GLOW.push(bp[0], bp[1], bp[2], bp[3] * 0.55 + ACC[0] * 0.25, bp[4] * 0.55 + ACC[1] * 0.25, bp[5] * 0.55 + ACC[2] * 0.25, R(), 110 + R() * 90, 5, 0.9 + i * 0.15, 0);
-  }
-
-  // Rising glowing firefly embers tinted to the scene's accent hue (Dead Knight signature motion!)
-  const nEmber = 290;
-  for (let i = 0; i < nEmber; i++) {
-    const fromArt = i < 165 && brightPts.length > 0;
+  // Full-screen rising glowing firefly embers spanning the ENTIRE viewport!
+  for (let i = 0; i < 420; i++) {
+    const fromArt = i < 180 && brightPts.length > 0;
     const bp = fromArt ? brightPts[Math.floor(R() * brightPts.length)] : null;
-    const ex = bp ? bp[0] + (R() - 0.5) * 0.18 : (R() - 0.5) * W * 1.15;
-    const ey = bp ? bp[1] + (R() - 0.5) * 0.12 : -H * 0.52 + R() * H * 0.28;
-    const ez = bp ? bp[2] : (R() - 0.5) * 0.7;
+    const ex = bp ? bp[0] + (R() - 0.5) * 0.35 : (R() * 2 - 1) * 4.2;
+    const ey = bp ? bp[1] + (R() - 0.5) * 0.20 : -H * 0.60 + R() * H * 0.55;
+    const ez = bp ? bp[2] : (R() - 0.5) * 1.4;
     const ec = fromArt
-      ? [clamp(bp[3] * 0.65 + ACC[0] * 0.45), clamp(bp[4] * 0.65 + ACC[1] * 0.45), clamp(bp[5] * 0.65 + ACC[2] * 0.45)]
-      : [clamp(ACC[0] * 0.85 + 0.15), clamp(ACC[1] * 0.85 + 0.15), clamp(ACC[2] * 0.85 + 0.15)];
-    Em.push(ex, ey, ez, ec[0], ec[1], ec[2], R(), 0.55 + R() * 0.75, 4, 1.4 + R() * 3.0, 0);
+      ? [clamp(bp[3] * 0.62 + ACC[0] * 0.45), clamp(bp[4] * 0.62 + ACC[1] * 0.45), clamp(bp[5] * 0.62 + ACC[2] * 0.45)]
+      : [clamp(ACC[0] * 0.82 + 0.18), clamp(ACC[1] * 0.82 + 0.18), clamp(ACC[2] * 0.82 + 0.18)];
+    Em.push(ex, ey, ez, ec[0], ec[1], ec[2], R(), 0.55 + R() * 0.85, 4, 0.8 + R() * 3.0, 0);
   }
 
-  // Keep foreground crystal clear so sculpture stays unified and crisp
-
-  const ALL = BACK.concat(A, FRONT);
+  const ALL = BACK.concat(A);
   N = ALL.length / 11;
   bA = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, bA);
@@ -274,48 +285,46 @@ img.onload = () => {
   requestAnimationFrame(frame);
 };
 
-// Exact Dead Knight shaders (with smooth color-preserving glow + assembly + living breeze)
 const vs = `attribute vec3 aP;attribute vec4 aC;attribute vec4 aD;
 uniform float uT,uYaw,uPitch,uAsp,uF,uPx,uZoom;varying vec4 vC;varying float vS;
 void main(){
   vS=(aD.y>4.5&&aD.y<5.5&&aD.x>20.)?1.:0.;
   vec3 p=aP;float k=aD.y,rnd=aC.a,w=aD.w,age=uT-aD.z;
-  float g=clamp(age/1.45,0.,1.),e=1.-pow(1.-g,3.);
+  float g=clamp(age/1.35,0.,1.),e=1.-pow(1.-g,3.);
   if(k>4.5&&k<5.5){
     g=clamp(age/.65,0.,1.);e=1.;
-    vC=vec4(aC.rgb,g*(aD.x>20.?.055:.30*(.72+.28*sin(uT*2.4+rnd*20.))));
+    vC=vec4(aC.rgb,g*(aD.x>20.?.065:.30*(.72+.28*sin(uT*2.4+rnd*20.))));
   }else if(k>3.5&&k<4.5){
-    float life=2.4+fract(rnd*7.3)*3.2,tt=mod(uT+rnd*10.,life);
+    float life=2.6+fract(rnd*7.3)*3.4,tt=mod(uT+rnd*10.,life);
     p.y+=tt*(.08+.09*fract(rnd*13.));
-    p.x+=sin(uT*.7+rnd*30.)*.045*tt;
+    p.x+=sin(uT*.65+rnd*30.)*.05*tt;
     g=uT>aD.z?1.:0.;e=1.;
-    vC=vec4(aC.rgb,g*smoothstep(0.,.45,tt)*(1.-smoothstep(life*.58,life,tt))*(.45+.55*sin(uT*6.5+rnd*50.)));
+    vC=vec4(aC.rgb,g*smoothstep(0.,.45,tt)*(1.-smoothstep(life*.58,life,tt))*(.45+.55*sin(uT*6.2+rnd*50.)));
   }else{
-    vec3 st=p+vec3(sin(rnd*91.)*.42,-.38-fract(rnd*17.)*.42,cos(rnd*53.)*.34);
-    if(k>2.5)st=p-vec3(0.,.22*fract(rnd*7.),0.);
+    vec3 st=p+vec3(sin(rnd*91.)*.45,-.40-fract(rnd*17.)*.42,cos(rnd*53.)*.28);
+    if(k>2.5)st=p-vec3(0.,.20*fract(rnd*7.),0.);
     p=mix(st,p,e);
-    if(k>.5&&k<1.5){p+=vec3(sin(uT*.95+p.y*3.2),cos(uT*.75+p.x*4.0),0.)*.0055*w*g;}
-    if(k>2.5&&k<3.5){p.x+=sin(uT*1.25+p.x*2.+p.z*1.4)*.022*w*g;p.z+=cos(uT*.9+p.x*1.6)*.008*w*g;}
-    float tw=.88+.12*sin(uT*1.65+rnd*40.);
-    vC=vec4(aC.rgb*tw+(1.-g)*vec3(.32,.28,.32),smoothstep(0.,.20,age)*(.88+.12*e));
+    if(k>.5&&k<1.5){p+=vec3(sin(uT*.9+p.y*3.),cos(uT*.7+p.x*3.6),0.)*.0048*w*g;}
+    if(k>2.5&&k<3.5){p.x+=sin(uT*1.15+p.x*2.+p.z*1.3)*.018*w*g;p.z+=cos(uT*.85+p.x*1.5)*.006*w*g;}
+    float tw=.89+.11*sin(uT*1.6+rnd*40.);
+    vC=vec4(aC.rgb*tw+(1.-g)*vec3(.32,.28,.32),smoothstep(0.,.22,age)*(.88+.12*e));
   }
   float cy=cos(uYaw),sy=sin(uYaw);p=vec3(cy*p.x+sy*p.z,p.y,-sy*p.x+cy*p.z);
   float cp=cos(uPitch),sp=sin(uPitch);p=vec3(p.x,cp*p.y-sp*p.z,sp*p.y+cp*p.z);
   float wd=p.z+3.0;
-  float orbit=1.-smoothstep(0.,2.6,uT);
+  float orbit=1.-smoothstep(0.,2.2,uT);
   float phase=dot(p.xy,vec2(5.7,3.1))+uT*.83;
-  p.xy+=orbit*vec2(cos(phase),sin(phase))*.28;
-  p.xy+=.0038*vec2(sin(phase),cos(phase*.83));
-  p.y+=.0028*sin(phase*1.8+uT);
-  float zn=clamp((wd-1.0)/6.0,0.0,1.0)*2.0-1.0;
-  gl_Position=vec4(p.x*uF*uZoom/uAsp,p.y*uF*uZoom,zn*wd,wd);
-  gl_PointSize=aD.x*uPx*sqrt(uZoom)*3.0/wd*(1.+.72*sin(g*3.1416)*(1.-step(3.5,k)*(1.-step(5.5,k))));
+  p.xy+=orbit*vec2(cos(phase),sin(phase))*.18;
+  p.xy+=.0032*vec2(sin(phase),cos(phase*.83));
+  p.y+=.0022*sin(phase*1.8+uT);
+  gl_Position=vec4(p.x*uF*uZoom/uAsp,p.y*uF*uZoom,.5*wd,wd);
+  gl_PointSize=aD.x*uPx*sqrt(uZoom)*3.0/wd*(1.+.65*sin(g*3.1416)*(1.-step(3.5,k)*(1.-step(5.5,k))));
 }`;
 const fs = `precision mediump float;varying vec4 vC;varying float vS;
 void main(){
   float d=length(gl_PointCoord-.5);
   if(d>.5||vC.a<.004)discard;
-  float a=vS>.5?pow(1.-2.*d,2.):smoothstep(.5,.14,d);
+  float a=vS>.5?pow(1.-2.*d,2.):smoothstep(.5,.16,d);
   gl_FragColor=vec4(pow(max(vC.rgb,vec3(0.)),vec3(.91))*1.09,vC.a*a);
 }`;
 const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
@@ -332,49 +341,53 @@ const bind = b => {
   gl.enableVertexAttribArray(aD); gl.vertexAttribPointer(aD, 4, gl.FLOAT, false, s, 28);
 };
 
-let t = 0, last = performance.now(), paused = false;
-let yaw = 0, pitch = 0, yawT = 0, pitchT = 0, vx = 0, vy = 0, userMoved = false;
-let drag = null, lastPt = null, zoom = 1, zoomT = 1, F = 1;
+// Zoom-only controls (wheel, pinch zoom, +/- keys, double-click/R reset, Space pause) — NO rotation!
+let t = 0, last = performance.now(), paused = false, zoom = 1, zoomT = 1, F = 1;
 const pts = new Map(); let pinchDist = 0;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; if (reduce) t = 8;
 cv.addEventListener('pointerdown', e => {
-  cv.setPointerCapture?.(e.pointerId);
   pts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pts.size === 1) { drag = [e.clientX, e.clientY]; lastPt = [e.clientX, e.clientY]; vx = 0; vy = 0; cv.style.cursor = 'grabbing'; }
-  else if (pts.size === 2) { const a = [...pts.values()]; pinchDist = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]); drag = null; }
+  if (pts.size === 2) { const a = [...pts.values()]; pinchDist = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]); }
 });
 cv.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return;
   pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2) {
     const a = [...pts.values()]; const d = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]);
-    if (pinchDist > 5) zoomT = clamp(zoomT * (d / pinchDist), 0.55, 2.6);
-    pinchDist = d; return;
+    if (pinchDist > 5) zoomT = clamp(zoomT * (d / pinchDist), 0.72, 2.8);
+    pinchDist = d;
   }
-  if (!lastPt) return;
-  const dx = (e.clientX - lastPt[0]) / Math.min(innerWidth, innerHeight);
-  const dy = (e.clientY - lastPt[1]) / Math.min(innerWidth, innerHeight);
-  lastPt = [e.clientX, e.clientY];
-  yawT += dx * 3.6; pitchT = clamp(pitchT + dy * 2.8, -1.42, 1.42);
-  vx = dx * 2.6; vy = dy * 2.0; userMoved = true;
 });
-const endPt = e => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; if (pts.size === 0) { drag = null; lastPt = null; cv.style.cursor = 'grab'; } };
+const endPt = e => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; };
 cv.addEventListener('pointerup', endPt);
 cv.addEventListener('pointercancel', endPt);
-cv.addEventListener('dblclick', () => { yawT = 0; pitchT = 0; zoomT = 1; vx = 0; vy = 0; userMoved = false; t = 0; paused = false; });
-addEventListener('wheel', e => { e.preventDefault(); zoomT = clamp(zoomT * Math.exp(-e.deltaY * 0.0012), 0.55, 2.6); }, { passive: false });
-addEventListener('keydown', e => { if (e.code === 'Space') { paused = !paused; e.preventDefault(); } if (e.code === 'KeyR') { yawT = 0; pitchT = 0; zoomT = 1; vx = 0; vy = 0; userMoved = false; t = 0; paused = false; } });
+cv.addEventListener('dblclick', () => { zoomT = 1; t = 0; paused = false; });
+addEventListener('wheel', e => { e.preventDefault(); zoomT = clamp(zoomT * Math.exp(-e.deltaY * 0.0014), 0.72, 2.8); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { paused = !paused; e.preventDefault(); }
+  else if (e.code === 'KeyR') { zoomT = 1; t = 0; paused = false; }
+  else if (e.key === '+' || e.key === '=') { zoomT = clamp(zoomT * 1.18, 0.72, 2.8); }
+  else if (e.key === '-') { zoomT = clamp(zoomT / 1.18, 0.72, 2.8); }
+});
+
 function resize() {
   const d = Math.min(devicePixelRatio || 1, 2);
   cv.width = innerWidth * d; cv.height = innerHeight * d;
   gl.viewport(0, 0, cv.width, cv.height);
   const asp = cv.width / cv.height;
+  // Expansive full-screen framing (fills viewport dramatically like Dead Knight!)
   const W = 2.0 * imgAspect;
-  // Auto-fit portrait, square, and landscape scenes heroically in any viewport!
-  F = Math.min(2.85, 2.85 * asp / Math.max(0.55, W * 0.52) * 0.94);
+  if (imgAspect >= 1.25) {
+    // Landscape (e.g. 28 Qizil dala) covers the whole widescreen generously!
+    F = Math.max(2.95 / 1.0, 2.95 * asp / (W * 0.56)) * 0.96;
+    F = Math.min(F, 3.6);
+  } else {
+    // Portrait/square fills full screen height edge-to-edge while extending atmosphere horizontally!
+    F = Math.min(3.05, 3.05 * asp / Math.max(0.56, W * 0.50));
+  }
   gl.uniform1f(U.uAsp, asp);
   gl.uniform1f(U.uF, F);
-  gl.uniform1f(U.uPx, Math.max(1.35, STEP * cv.height * 0.5 * F * 1.42));
+  gl.uniform1f(U.uPx, Math.max(1.3, STEP * cv.height * 0.5 * F * 1.38));
 }
 addEventListener('resize', resize);
 
@@ -384,31 +397,23 @@ window.__SET_TIME = v => { t = v; };
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!paused && !reduce) t += dt;
-  if (!drag) {
-    yawT += vx * 0.06; pitchT = clamp(pitchT + vy * 0.06, -1.42, 1.42);
-    vx *= 0.90; vy *= 0.90;
-  }
-  const idleY = userMoved ? 0 : Math.sin(t * 0.24) * 0.14;
-  const idleP = userMoved ? 0 : Math.sin(t * 0.18 + 1.0) * 0.045;
-  yaw += (yawT + idleY - yaw) * 0.10;
-  pitch += (pitchT + idleP - pitch) * 0.10;
-  zoom += (zoomT - zoom) * 0.09;
+  zoom += (zoomT - zoom) * 0.10;
 
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  // Delicate subtle cinema breathing only (NO rotation / NO drag spinning)
+  const yaw = Math.sin(t * 0.20) * 0.028;
+  const pitch = Math.sin(t * 0.15 + 1.0) * 0.012;
+
   gl.clearColor(0, 0, 0, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniform1f(U.uT, t);
   gl.uniform1f(U.uYaw, yaw);
   gl.uniform1f(U.uPitch, pitch);
   gl.uniform1f(U.uZoom, zoom);
 
-  gl.depthMask(true);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   bind(bA); gl.drawArrays(gl.POINTS, 0, N);
-  gl.depthMask(false);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
   bind(bE); gl.drawArrays(gl.POINTS, 0, NE);
-  gl.depthMask(true);
 
   window.__SCENE_READY = true;
   requestAnimationFrame(frame);
