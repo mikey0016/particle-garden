@@ -1,4 +1,4 @@
-<!doctype html><html lang="uz"><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data:; style-src &#39;unsafe-inline&#39;; script-src &#39;unsafe-inline&#39;; connect-src &#39;none&#39;"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>798051996512950713</title>
+<!doctype html><html lang="uz"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>798051996512950713</title>
 <style>body{margin:0;overflow:hidden;background:#000;color:#eee}canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation}</style></head>
 <body><canvas aria-label="Qayta boshlash"></canvas><script>
 const [idx,mode,hue,fx,fy,gain]=[14,6,"ffc4b2",0.33,0.5,1.47],c=document.querySelector('canvas'),img=new Image(),R=Math.random,gl=c.getContext('webgl',{alpha:false,antialias:false});
@@ -28,13 +28,16 @@ if(k<.5){
  if(mode==4.)p+=vec2(sin(t*1.5+p.y*14.),cos(t+p.x*9.))*.0045;
  if(mode==5.)p.x+=.004*wave*max(0.,v.y);
  if(mode==6.)p.x+=.004*breeze*(1.-xy.y);
- p+=.0016*vec2(sin(ph+t),cos(ph+t*.72))*(.24+z);
- p+=mouse*(l-.28)*.018;
+ p+=.00029*vec2(sin(ph+t),cos(ph+t*.72))*(.24+z);
+ p+=mouse*(l-.28)*.003;
+ vec2 delta=(p-.5)*fit-mouse;
+ float proximity=exp(-dot(delta,delta)*135.);
+ p+=delta*proximity*.14*min(1.,length(mouse)*16.)/fit;
  float ripple=pow(.5+.5*cos(28.*u-t*2.),6.);
- float gain=.93+.09*wave+.16*ripple+.38*blink;
+ float gain=.98+.036*wave+.085*ripple+.12*blink;
  if(mode==1.)gain+=.26*pow(.5+.5*sin(28.*v.x/(.28+xy.y)+t),6.);
- col=vec4(rgb*gain,.95*b);
- gl_PointSize=max(1.,px*(.76+.29*z+.15*l+.17*blink)*(.62+.38*b));
+ col=vec4(rgb*gain,b);
+ gl_PointSize=max(1.,px*(1.06+.16*z+.06*l+.055*blink)*(.54+.46*b));
 }else{
  float h=fract(xy.y+t*(.022+.042*z));
  float alpha=sin(h*3.14159)*smoothstep(0.,1.6,t)*(.24+.76*light);
@@ -46,11 +49,11 @@ if(k<.5){
  if(mode==4.&&z>.8)kind=3.;
  if(k>3.5){
  p=xy+vec2(.009*sin(ph+t),-.018*light);
- alpha=blink*light*smoothstep(.8,2.5,t);kind=k-3.;
+ alpha=.65*blink*light*smoothstep(.8,2.5,t);kind=k-3.;
  }
  p+=mouse*.033*z;
  col=vec4(rgb,alpha*(kind==2.?.29:.95));
- gl_PointSize=px*(kind==2.?6.+9.*z:kind==3.?2.+3.*z:.38+1.14*z);
+ gl_PointSize=px*(kind==2.?6.+8.*z:kind==3.?2.+3.*z:.38+1.14*z);
 }
 gl_Position=vec4((p-.5)*vec2(2.,-2.)*fit,0.,1.);
 }`;
@@ -58,30 +61,30 @@ const frag=`precision mediump float;
 varying vec4 col;varying float kind;
 void main(){
  float d=2.*length(gl_PointCoord-.5);if(d>1.)discard;
- float a=1.-smoothstep(.52,1.,d);
+ float a=1.-smoothstep(.72,1.,d);
  if(kind==2.)a=(1.-d)*(1.-d);
  if(kind==3.)a=.54*smoothstep(.56,.84,d)*(1.-smoothstep(.84,1.,d));
  gl_FragColor=vec4(col.rgb,col.a*a);
 }`;
 function init(){
 const turn=idx===27,aspect=turn?img.height/img.width:img.width/img.height;
-W=Math.round(328*Math.sqrt(aspect));H=Math.round(W/aspect);
+W=Math.round(456*Math.sqrt(aspect));H=Math.round(W/aspect);
 let b=document.createElement('canvas');b.width=W;b.height=H;
 let o=b.getContext('2d');o.imageSmoothingQuality='high';
 if(turn){o.translate(0,H);o.rotate(-Math.PI/2);o.drawImage(img,0,0,H,W)}else o.drawImage(img,0,0,W,H);
 const d=o.getImageData(0,0,W,H).data,arr=[],lit=[],color=hue.match(/../g).map(v=>parseInt(v,16)/255);
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
  let j=(y*W+x)*4,l=Math.max(d[j],d[j+1],d[j+2])/255;
- if(l<.018)continue;
- let rgb=[0,1,2].map(k=>Math.pow(d[j+k]/255,.83)*gain+.018*l);
- let X=(x+.18+.64*R())/W,Y=(y+.18+.64*R())/H;
+ if(l<.013)continue;
+ let rgb=[0,1,2].map(k=>Math.pow(d[j+k]/255,gain>1.85?.75:.92)*(gain>1.85?1.32:1.17));
+ let X=(x+.36+.27*R()+.16*(y%2-.5))/W,Y=(y+.36+.27*R())/H;
  arr.push(X,Y,...rgb,R(),R(),0);
  if(l>.18&&R()<.028)lit.push([X,Y,rgb])
 }
 const count=arr.length/8;
 function ember(x,y,col,k){let r=R(),z=R();arr.push(x,y,...col,r,z,k,x,y,...col,r,z,k+1)}
-for(let j=0;j<215;j++)ember(R(),R(),color,1);
-for(let j=0;j<Math.min(lit.length,470);j++){let [x,y,col]=lit[Math.floor(R()*lit.length)];ember(x,y,col,4)}
+for(let j=0;j<145;j++)ember(R(),R(),color,1);
+for(let j=0;j<Math.min(lit.length,285);j++){let [x,y,col]=lit[Math.floor(R()*lit.length)];ember(x,y,col,4)}
 let prog,ctx;
 if(gl){
  prog=gl.createProgram();
@@ -96,7 +99,7 @@ const U=k=>gl.getUniformLocation(prog,k);
 function resize(){
  let dr=Math.min(2.5,Math.max(1.5,devicePixelRatio));c.width=innerWidth*dr;c.height=innerHeight*dr;
  scale=Math.min(c.width/W,c.height/H)*.975;
- if(gl){gl.viewport(0,0,c.width,c.height);gl.uniform2f(U('fit'),scale*W/c.width,scale*H/c.height);gl.uniform1f(U('px'),scale*1.12);gl.uniform2f(U('focus'),fx,fy);gl.uniform1f(U('mode'),mode);gl.uniform1f(U('seed'),idx)}
+ if(gl){gl.viewport(0,0,c.width,c.height);gl.uniform2f(U('fit'),scale*W/c.width,scale*H/c.height);gl.uniform1f(U('px'),scale*1.105);gl.uniform2f(U('focus'),fx,fy);gl.uniform1f(U('mode'),mode);gl.uniform1f(U('seed'),idx)}
 }
 onresize=resize;resize();
 let start=performance.now(),slow=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -106,13 +109,13 @@ c.onpointerleave=()=>mx=my=0;
 function draw(now){
  let t=Math.max(0,(now-start)/1000);if(slow)t=4+t*.2;c.dataset.time=t;
  dx+=(mx-dx)*.07;dy+=(my-dy)*.07;
- if(gl){gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(U('time'),t);gl.uniform2f(U('mouse'),dx,dy);gl.drawArrays(gl.POINTS,0,arr.length/8)}
+ if(gl){gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(U('time'),t);gl.uniform2f(U('mouse'),dx,dy);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.POINTS,0,count);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.drawArrays(gl.POINTS,count,arr.length/8-count)}
  else{
  ctx.clearRect(0,0,c.width,c.height);
- for(let i=0;i<count*8;i+=16){
+ for(let i=0;i<count*8;i+=8){
  let p=arr[i+5]*6.28,u=Math.max(0,1-t/(1+arr[i+6]*2)),a=p+t;
- let x=(arr[i]-.5)*W+Math.cos(a)*(.62+u*u*74),y=(arr[i+1]-.5)*H+Math.sin(a)*(.6+u*u*74);
- ctx.fillStyle='rgb('+[2,3,4].map(j=>Math.round(255*arr[i+j])).join(',')+')';ctx.beginPath();ctx.arc(c.width/2+x*scale,c.height/2+y*scale,scale*(.61+.132*Math.sin(a)),0,6.29);ctx.fill()
+ let x=(arr[i]-.5)*W+Math.cos(a)*(.18+u*u*74),y=(arr[i+1]-.5)*H+Math.sin(a)*(.18+u*u*74);
+ ctx.fillStyle='rgb('+[2,3,4].map(j=>Math.round(255*arr[i+j])).join(',')+')';ctx.beginPath();ctx.arc(c.width/2+x*scale,c.height/2+y*scale,scale*(.63+.055*Math.sin(a)),0,6.29);ctx.fill()
  }}
  requestAnimationFrame(draw)
 }requestAnimationFrame(draw)
