@@ -10,13 +10,13 @@
 *{box-sizing:border-box}body{margin:0;background:#09090c;color:#f7f2ed;font:15px system-ui}button,a,input{color:inherit;font:inherit}a{text-decoration:none}button{cursor:pointer;background:none;border:0}main,header{width:min(1300px,92%);margin:auto}header,.row,nav,.tools,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:74px}header b{font:24px Georgia}header i{color:#ffaece;margin-right:12px}small,footer{color:#a6a1ac}header small,.label{font:11px monospace;letter-spacing:2px;text-transform:uppercase}.hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 16% 50%,#291928,transparent 70%),black;border:1px solid #372832;border-radius:22px;height:clamp(330px,35vw,460px);display:flex;align-items:center;padding:5%}.hero img{position:absolute;right:1%;height:110%;width:60%;object-fit:contain;mix-blend-mode:screen}.hero div{z-index:1}.label{color:#f6b9ce}h1,h2{font:normal clamp(52px,7vw,100px)/1 Georgia;margin:18px 0;letter-spacing:-.045em}h2{font-size:36px}.hero p{color:#cabec6;margin:0 0 28px}.pill{border-radius:30px;padding:13px 22px;background:#f9dae5;color:#24131c;font-weight:600;display:inline-block}.tools{margin:26px 0 18px;flex-wrap:wrap;gap:12px}nav{background:#17161c;padding:5px;border-radius:14px;gap:2px}nav button{padding:10px 18px;border-radius:10px;color:#b5b1bc}nav button.active{background:#39313c;color:#ffdae7}input{background:#111115;border:1px solid #34313a;padding:11px 16px;border-radius:12px;max-width:100%}#grid{display:block}.flat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px}article{background:#141318;border:1px solid #28262f;border-radius:16px;overflow:hidden;transition:.25s}article:hover{transform:translateY(-4px);border-color:#cc8faa}article img{display:block;width:100%;aspect-ratio:500/480;object-fit:cover;background:#000}.caption{display:flex;align-items:center;gap:10px;padding:14px 15px}.caption small{font:12px monospace}.caption span{margin-left:auto;color:#f6b9ce}footer{padding:38px 0}dialog{padding:0;border:0;color:white;background:#000;width:100vw;max-width:none;height:100dvh;max-height:none}dialog[open]{display:flex;flex-direction:column}iframe{border:0;width:100%;flex:1;min-height:0}.bar{padding:12px 3%;background:#151319;flex-wrap:wrap}.bar button,.bar a{padding:9px 12px;background:#302b34;border-radius:20px;font-size:14px}.bar .row{gap:6px}body:has(dialog[open]){overflow:hidden}
 @media(max-width:900px){.flat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:680px){header{height:60px}header b{font-size:20px}header small{font-size:9px;letter-spacing:1px}.hero{height:375px;align-items:end;padding:23px}.hero img{height:72%;width:100%;top:-5%;right:-14%}.hero div{text-shadow:0 1px 12px black}.hero p{margin:0 0 16px;font-size:13px}h1{margin:10px 0;font-size:42px}.flat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.caption{padding:11px 9px;gap:6px;font-size:13px}.caption small{display:none}nav,input{width:100%}nav button{padding:10px 4px;font-size:12px;white-space:nowrap;flex:auto}.tools{margin:18px 0 14px}.bar{font-size:13px}.bar button,.bar a{font-size:12px;padding:8px}.bar strong{max-width:55%}}
 </style>
-<link rel="stylesheet" href="social.css?v=11">
+<link rel="stylesheet" href="social.css?v=13">
 </head>
 <body>
 <header>
   <b><i>✳</i>Zarralar bog‘i</b>
   <div class="row">
-    <a class="admin-link" href="admin.html">＋ Admin</a>
+    <a class="admin-link" id="adminNav" href="admin.html" hidden>＋ Admin</a>
     <button id="chatOpen">Global chat</button>
     <button id="account">Kirish</button>
   </div>
@@ -37,6 +37,7 @@
     <div class="sort-bar" id="sortBar">
       <button type="button" data-sort="date" class="active">Sana bo‘yicha</button>
       <button type="button" data-sort="top" class="top-btn">★ Top Rated</button>
+      <button type="button" data-sort="saved" class="save-tab">♥ Saqlangan</button>
       <button type="button" data-sort="all">Barchasi</button>
     </div>
     <input id="search" type="search" placeholder="Sahnani qidirish…" aria-label="Sahnani qidirish">
@@ -65,6 +66,8 @@
       <button type="button" class="st" data-val="5" aria-label="5 yulduz">★</button>
       <span class="avg">Baholang</span>
     </div>
+    <button id="modalSave" class="save-btn" type="button">♡ Saqlash</button>
+    <button id="mp4Btn" class="mp4-btn" type="button">↓ MP4</button>
     <button id="commentLink">Izohlar</button>
     <a id="direct" target="_blank" rel="noopener">To‘liq ekran ↗</a>
     <button id="next">Keyingi →</button>
@@ -154,7 +157,7 @@ function getAllItems(){
 
 function cardHtml(it, rank){
   const badge = rank ? `<span class="rank-badge">#${rank}</span>` : (it.isCustom ? `<span class="badge-new">Yangi</span>` : '');
-  return `<article><a href="${esc(it.href)}"><img loading="lazy" alt="" src="${esc(it.thumb)}"><div class="caption"><small>${esc(it.code)}</small>${esc(it.name)}<span>↗</span></div></a>${badge}<button type="button" class="rate-chip unrated" aria-label="Baholash" data-scene="${esc(it.sceneKey)}">☆ Baholash</button></article>`;
+  return `<article><a href="${esc(it.href)}"><img loading="lazy" alt="" src="${esc(it.thumb)}"><div class="caption"><small>${esc(it.code)}</small>${esc(it.name)}<span>↗</span></div></a>${badge}<div class="card-acts"><button type="button" class="save-chip" aria-label="Saqlash" data-scene="${esc(it.sceneKey)}">♡</button><button type="button" class="rate-chip unrated" aria-label="Baholash" data-scene="${esc(it.sceneKey)}">☆ Baholash</button></div></article>`;
 }
 
 function render(){
@@ -170,6 +173,23 @@ function render(){
     return;
   }
 
+  if (sortMode === 'saved') {
+    if (!window.isLoggedIn || !window.isLoggedIn()) {
+      el('grid').innerHTML = '<div style="padding:36px 0;text-align:center"><p style="color:#c9bac6;margin:0 0 16px">Saqlangan sahnalarni ko‘rish uchun hisobingizga kiring.</p><button class="pill" type="button" onclick="window.requireAuth && window.requireAuth()">Kirish / Ro‘yxatdan o‘tish</button></div>';
+      el('count').textContent = '0 ta sahna';
+      currentList = [];
+      window.paint?.();
+      return;
+    }
+    const saved = items.filter(it => window.isSceneSaved && window.isSceneSaved(it.sceneKey));
+    currentList = saved;
+    el('grid').innerHTML = saved.length
+      ? `<div class="flat-grid">${saved.map(it => cardHtml(it)).join('')}</div>`
+      : '<p style="color:#a6a1ac;padding:30px 0">Hali hech qanday sahna saqlanmagan. Kartadagi ♡ tugmasini bosing.</p>';
+    el('count').textContent = saved.length + ' ta saqlangan';
+    window.paint?.();
+    return;
+  }
   if (sortMode === 'top') {
     const ranked = [...items].sort((a, b) => {
       const ra = window.getRatingInfo ? window.getRatingInfo(a.sceneKey) : { avg: 0, count: 0 };
@@ -251,11 +271,11 @@ for (const [id, d] of [['prev', -1], ['next', 1]]) {
   };
 }
 el('search').oninput = render;
-window.onRatingsChanged = () => { if (sortMode === 'top') render(); };
+window.onRatingsChanged = () => { if (sortMode === 'top' || sortMode === 'saved') render(); };
 onhashchange = route;
 route();
 loadCustomScenes();
 </script>
-<script src="social.js?v=12"></script>
+<script src="social.js?v=13"></script>
 </body>
 </html>

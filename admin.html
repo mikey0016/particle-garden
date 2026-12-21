@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#09090c">
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:#09090c;color:#f7f2ed;font:15px/1.45 system-ui;min-height:100dvh}
 a{color:inherit;text-decoration:none}
 button,input,select{font:inherit;color:inherit}
@@ -63,12 +64,26 @@ summary{cursor:pointer;color:#e6cbd7;font-size:13.5px;font-weight:500}
   <header>
     <a href="index.html"><b><i>✳</i>Zarralar bog‘i</b></a>
     <div class="row">
-      <span class="hint-tag">Admin panel</span>
+      <span class="hint-tag" id="adminTag" hidden>Admin panel</span>
+      <button class="btn" id="adminLogout" type="button" hidden>Chiqish</button>
       <a class="btn" href="index.html">← Galereyaga qaytish</a>
     </div>
   </header>
 
-  <div class="grid">
+  <section class="card" id="loginGate" style="max-width:430px;margin:50px auto;text-align:left">
+    <h1>Admin kirish</h1>
+    <p class="muted">Bu bo‘lim faqat administrator hisobi uchun ochiq.</p>
+    <form id="adminLoginForm">
+      <label for="admUser">Login</label>
+      <input id="admUser" type="text" required autocomplete="username" placeholder="Admin login">
+      <label for="admPass">Parol</label>
+      <input id="admPass" type="password" required autocomplete="current-password" placeholder="Parol">
+      <button class="btn pri" type="submit" id="admSubmit" style="width:100%;margin-top:18px">Kirish</button>
+    </form>
+    <div id="admErr" class="status err" role="status"></div>
+  </section>
+
+  <div class="grid" id="adminApp" hidden>
     <section class="card">
       <h1>Yangi rasm joylash</h1>
       <p class="muted">Rasm tanlang — sayt uni avtomatik ravishda to‘liq ekran zarrachali <b>Dead Knight</b> ko‘rinishiga o‘tkazadi.</p>
@@ -159,8 +174,62 @@ summary{cursor:pointer;color:#e6cbd7;font-size:13.5px;font-weight:500}
 <script>
 const $ = id => document.getElementById(id);
 const apiEndpoint = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:9174/garden.php' : 'https://zarralar.vilipay.uz/garden.php';
+const ADMIN_USER = 'admin_zarralar';
+const SESSION_KEY = 'garden.session.v1';
 const TOKEN_KEY = 'garden.gh.token.v1';
 const REPO_KEY = 'garden.gh.repo.v1';
+
+async function checkAdminSession() {
+  const token = sessionStorage.getItem(SESSION_KEY) || '';
+  if (!token) return false;
+  try {
+    const r = await fetch(apiEndpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'stats', token })
+    });
+    const j = await r.json();
+    return !!(j && j.me && String(j.me.name || '').toLowerCase() === ADMIN_USER);
+  } catch { return false; }
+}
+function showAdminUI(ok) {
+  $('loginGate').hidden = ok;
+  $('adminApp').hidden = !ok;
+  $('adminTag').hidden = !ok;
+  $('adminLogout').hidden = !ok;
+  if (ok) renderCustomList();
+}
+$('adminLoginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const errEl = $('admErr'); errEl.classList.remove('show');
+  $('admSubmit').disabled = true;
+  try {
+    const name = $('admUser').value.trim();
+    const pass = $('admPass').value;
+    const r = await fetch(apiEndpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'login', name, pass })
+    });
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || 'Login yoki parol xato.');
+    if (String(j.name || '').toLowerCase() !== ADMIN_USER) {
+      await fetch(apiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'logout', token: j.token }) }).catch(() => {});
+      throw new Error('Bu hisobda admin ruxsati yo‘q.');
+    }
+    sessionStorage.setItem(SESSION_KEY, j.token);
+    $('admPass').value = '';
+    showAdminUI(true);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.add('show');
+  } finally { $('admSubmit').disabled = false; }
+});
+$('adminLogout').addEventListener('click', async () => {
+  const token = sessionStorage.getItem(SESSION_KEY) || '';
+  if (token) await fetch(apiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'logout', token }) }).catch(() => {});
+  sessionStorage.removeItem(SESSION_KEY);
+  showAdminUI(false);
+});
+checkAdminSession().then(showAdminUI);
 
 $('date').value = new Date().toISOString().slice(0, 10);
 $('ghToken').value = localStorage.getItem(TOKEN_KEY) || '';
@@ -393,7 +462,7 @@ window.removeItem = async id => {
   }
   renderCustomList();
 };
-renderCustomList();
+// renderCustomList() runs after admin verification
 </script>
 </body>
 </html>

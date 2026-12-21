@@ -2,21 +2,26 @@ header{height:auto;min-height:80px;flex-wrap:wrap;padding:12px 0}
 header .row{gap:8px;flex-wrap:wrap}
 header button,header .admin-link,.action,.send,.x{border-radius:30px;background:#29252e;padding:10px 16px;font-size:14px;display:inline-flex;align-items:center;gap:6px;transition:.2s}
 header .admin-link{border:1px solid #4d3948;color:#ffd8e7}
+header .admin-link[hidden]{display:none!important}
 header .admin-link:hover,header button:hover{filter:brightness(1.22)}
 #account,.send{background:#f9dae5;color:#311927;font-weight:600}
 article{position:relative}
 .badge-new{position:absolute;top:11px;left:11px;background:#f9dae5ee;color:#28131f;font:600 10px monospace;letter-spacing:.8px;text-transform:uppercase;padding:4px 8px;border-radius:20px;z-index:2}
 .rank-badge{position:absolute;top:11px;left:11px;background:linear-gradient(135deg,#ffd57a,#e39b38);color:#241404;font:700 12px monospace;padding:4px 9px;border-radius:20px;z-index:2;box-shadow:0 2px 10px #0008}
-.rate-chip{position:absolute;top:11px;right:11px;background:#14121ad8;backdrop-filter:blur(8px);padding:5px 10px;border-radius:24px;font-size:12.5px;font-weight:600;border:1px solid #ffffff26;color:#ffe6b5;display:inline-flex;align-items:center;gap:4px;z-index:2}
+.card-acts{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:6px;z-index:2}
+.save-chip{background:#14121ad8;backdrop-filter:blur(8px);width:31px;height:31px;border-radius:50%;font-size:14px;border:1px solid #ffffff26;color:#c9bdc8;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:.18s}
+.save-chip.on{color:#ffadc9;border-color:#ffadc988;background:#3a1d2d}
+.rate-chip{background:#14121ad8;backdrop-filter:blur(8px);padding:5px 10px;border-radius:24px;font-size:12.5px;font-weight:600;border:1px solid #ffffff26;color:#ffe6b5;display:inline-flex;align-items:center;gap:4px}
 .rate-chip.unrated{color:#c9bdc8}
 .rate-chip b{color:#ffca58}
-.rate-pop{position:absolute;top:44px;right:10px;background:#1b1722f5;backdrop-filter:blur(10px);border:1px solid #4f3d4d;border-radius:16px;padding:7px 9px;display:flex;gap:3px;z-index:5;box-shadow:0 10px 28px #000b}
+.rate-pop{position:absolute;top:46px;right:10px;background:#1b1722f5;backdrop-filter:blur(10px);border:1px solid #4f3d4d;border-radius:16px;padding:7px 9px;display:flex;gap:3px;z-index:5;box-shadow:0 10px 28px #000b}
 .rate-pop button{font-size:20px;line-height:1;padding:3px 4px;color:#5a4d5c;transition:.12s}
 .rate-pop button.on,.rate-pop button:hover{color:#ffca58;transform:scale(1.18)}
 .sort-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sort-bar button{padding:8px 14px;border-radius:22px;background:#17161c;border:1px solid #2d2934;color:#bdb6c4;font-size:13px;transition:.2s}
 .sort-bar button.active{background:#3a2c38;border-color:#8a5d76;color:#ffe2ed}
 .sort-bar button.top-btn.active{background:#3d2f18;border-color:#c9963a;color:#ffe29d}
+.sort-bar button.save-tab.active{background:#331e2c;border-color:#b86f91;color:#ffd9e8}
 .date-group{margin:26px 0 8px}
 .date-head{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding-bottom:9px;border-bottom:1px solid #26222d}
 .date-head h3{font:normal 21px Georgia;margin:0;color:#f7dde7}
@@ -28,6 +33,9 @@ article{position:relative}
 .stars-bar .st{background:none!important;padding:3px 3px!important;font-size:19px!important;line-height:1;color:#625566;transition:.12s}
 .stars-bar .st.on,.stars-bar .st.hov{color:#ffca58}
 .stars-bar .avg{font:600 12.5px monospace;color:#ffe3a8;margin-left:6px;white-space:nowrap}
+.under .save-btn.on{background:#472236;color:#ffd0e2;border:1px solid #b86f9188}
+.under .mp4-btn{background:#2d2438;border:1px solid #6b4d8a88;color:#eadbff}
+.under .mp4-btn.rec{background:#52202b;border-color:#d4536f;color:#ffd6df}
 .sheet{inset:0;margin:auto;width:min(94%,460px);height:max-content;max-height:90dvh;border-radius:23px;background:#18161f;padding:24px;border:1px solid #433540}
 .sheet::backdrop{background:#07050bbf;backdrop-filter:blur(6px)}
 .sheet h2,.feed h2{font:normal 28px Georgia;letter-spacing:0;margin:6px 0 14px}
@@ -50,14 +58,14 @@ label{display:block;margin:18px 0 6px;font-size:14px}
 #view[open]{display:block}
 #view iframe{display:block;height:calc(100dvh - 208px);min-height:300px;background:black}
 .bar{position:sticky;top:0;z-index:2}
-.under{position:static;justify-content:center;gap:10px}
+.under{position:static;justify-content:center;gap:8px}
 .post{flex:1}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;background:#3a2736;border:1px solid #6e4a63;padding:11px 18px;border-radius:14px;z-index:100;font-size:14px;box-shadow:0 8px 24px #000a}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;background:#3a2736;border:1px solid #6e4a63;padding:11px 18px;border-radius:14px;z-index:100;font-size:14px;box-shadow:0 8px 24px #000a;max-width:92vw;text-align:center}
 button:disabled{opacity:.65}
 .hint{color:#b9acbc;font-size:14px}
 .more{color:#ffcce0;padding:9px}
 #view .feed{padding-top:22px}
 .hero img{animation:light 7s ease-in-out infinite alternate}
 @keyframes light{to{filter:brightness(1.23);transform:scale(1.04)}}
-@media(max-width:600px){header b{font-size:17px}header button,header .admin-link{font-size:12px;padding:8px 11px}header .row{gap:5px}header{min-height:62px}.under{gap:5px}.under button,.under a{font-size:12px;padding:7px 9px}.stars-bar .st{font-size:16px!important;padding:2px!important}.bar strong{max-width:48%}.feed{padding:16px 12px}.sheet{padding:18px}.send{font-size:14px}input{font-size:16px}#view iframe{height:calc(100dvh - 226px)}}
+@media(max-width:600px){header b{font-size:17px}header button,header .admin-link{font-size:12px;padding:8px 11px}header .row{gap:5px}header{min-height:62px}.under{gap:5px}.under button,.under a{font-size:12px;padding:7px 9px}.stars-bar .st{font-size:16px!important;padding:2px!important}.bar strong{max-width:48%}.feed{padding:16px 12px}.sheet{padding:18px}.send{font-size:14px}input{font-size:16px}#view iframe{height:calc(100dvh - 230px)}}
 @media(prefers-reduced-motion:reduce){.hero img{animation:none}}

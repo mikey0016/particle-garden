@@ -1,16 +1,20 @@
 'use strict';
 const endpoint = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:9174/garden.php' : 'https://zarralar.vilipay.uz/garden.php';
 const sessionKey = 'garden.session.v1';
-const LOCAL_RATE_KEY = 'garden.ratings.v1';
-const LOCAL_MY_RATE_KEY = 'garden.myratings.v1';
+const ADMIN_USER = 'admin_zarralar';
+const LOCAL_RATE_KEY = 'garden.ratings.v2';
+const LOCAL_SAVED_KEY = 'garden.saved.v1';
 let user = null, stats = {}, counts = {}, signup = false, seq = 0;
 
 function readJson(k, fb) { try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch { return fb; } }
 function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-let localStats = readJson(LOCAL_RATE_KEY, {});
-let myRatings = readJson(LOCAL_MY_RATE_KEY, {});
-let serverRatings = {}; // scene -> { avg, count, mine }
+// Per-user ratings: { [scene]: { [username]: stars } }
+let allUserRatings = readJson(LOCAL_RATE_KEY, {});
+// Per-user saved bookmarks: { [username]: [sceneKey, ...] }
+let allSaved = readJson(LOCAL_SAVED_KEY, {});
+let serverRatings = {};
 
+const isAdmin = () => !!(user && String(user.name || '').toLowerCase() === ADMIN_USER);
 const current = () => window.currentSceneKey ? window.currentSceneKey() : (modes[k] + '/' + num);
 
 function toast(msg) {
@@ -18,7 +22,7 @@ function toast(msg) {
   if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.append(t); }
   t.textContent = msg;
   clearTimeout(toast._tm);
-  toast._tm = setTimeout(() => t.remove(), 2600);
+  toast._tm = setTimeout(() => t.remove(), 3000);
 }
 
 async function api(op, args = {}) {
@@ -38,61 +42,130 @@ async function api(op, args = {}) {
   return result;
 }
 
-// Get combined 1-5 star rating info for any scene key (e.g. "particles/6" or "custom/c123")
+window.isSceneSaved = function (scene) {
+  if (!user) return false;
+  const list = allSaved[user.name.toLowerCase()] || [];
+  return list.includes(scene);
+};
+
+window.toggleSaved = function (scene) {
+  if (!user) { toast('Saqlash uchun avval hisobingizga kiring.'); return showAuth(); }
+  const uk = user.name.toLowerCase();
+  const set = new Set(allSaved[uk] || []);
+  let on;
+  if (set.has(scene)) { set.delete(scene); on = false; }
+  else { set.add(scene); on = true; }
+  allSaved[uk] = [...set];
+  writeJson(LOCAL_SAVED_KEY, allSaved);
+  toast(on ? 'Saqlanganlarga qo‘shildi!' : 'Saqlanganlardan olib tashlandi.');
+  paint();
+  if (window.onRatingsChanged) window.onRatingsChanged();
+};
+
 window.getRatingInfo = function (scene) {
   const sr = serverRatings[scene];
-  if (sr && sr.count > 0) return { avg: Number(sr.avg), count: Number(sr.count), mine: Number(sr.mine || myRatings[scene] || 0) };
-  const ls = localStats[scene];
-  if (ls && ls.count > 0) return { avg: ls.sum / ls.count, count: ls.count, mine: Number(myRatings[scene] || 0) };
-  // Fallback legacy like counts as gentle 5-star indicator if present
+  if (sr && sr.count > 0) return { avg: Number(sr.avg), count: Number(sr.count), mine: Number(sr.mine || 0) };
+  const map = allUserRatings[scene] || {};
+  const vals = Object.values(map).map(Number).filter(v => v >= 1 && v <= 5);
+  const mine = user ? Number(map[user.name.toLowerCase()] || 0) : 0;
+  if (vals.length > 0) {
+    const sum = vals.reduce((a, b) => a + b, 0);
+    return { avg: sum / vals.length, count: vals.length, mine };
+  }
   const old = stats[scene];
   if (old && Number(old.likes) > 0) return { avg: 5.0, count: Number(old.likes), mine: old.mine ? 5 : 0 };
-  return { avg: 0, count: 0, mine: Number(myRatings[scene] || 0) };
+  return { avg: 0, count: 0, mine };
 };
 
 window.submitRating = async function (scene, stars) {
+  if (!user) { toast('Baholash uchun avval hisobingizga kiring.'); return showAuth(); }
   stars = Math.max(1, Math.min(5, Math.round(Number(stars) || 0)));
   if (!stars) return;
-  const prevMine = Number(myRatings[scene] || 0);
-  // Save optimistically locally so UI responds immediately even without login/backend upgrade
-  const cur = localStats[scene] || { sum: 0, count: 0 };
-  if (prevMine > 0) {
-    cur.sum = Math.max(0, cur.sum - prevMine) + stars;
-  } else {
-    cur.sum += stars;
-    cur.count += 1;
-  }
-  localStats[scene] = cur;
-  myRatings[scene] = stars;
-  writeJson(LOCAL_RATE_KEY, localStats);
-  writeJson(LOCAL_MY_RATE_KEY, myRatings);
+  const uk = user.name.toLowerCase();
+  if (!allUserRatings[scene]) allUserRatings[scene] = {};
+  allUserRatings[scene][uk] = stars;
+  writeJson(LOCAL_RATE_KEY, allUserRatings);
 
   const labels = ['', 'Yomon', 'O‘rtacha', 'Yaxshi', 'Juda zo‘r', 'A’lo!'];
   toast(`★ ${stars}/5 — ${labels[stars]}`);
 
-  // Sync to backend server silently when logged in (works cleanly once garden.php supports 'rate')
-  if (user) {
-    try {
-      const r = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ op: 'rate', token: sessionStorage.getItem(sessionKey) || '', scene, stars }),
-        signal: AbortSignal.timeout(8000)
-      });
-      const j = await r.json().catch(() => ({}));
-      if (j && typeof j.avg === 'number') {
-        serverRatings[scene] = { avg: j.avg, count: j.count, mine: stars };
-      }
-    } catch {}
-  }
+  // Silently sync to backend if garden.php has 'rate'
+  try {
+    const r = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'rate', token: sessionStorage.getItem(sessionKey) || '', scene, stars }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const j = await r.json().catch(() => ({}));
+    if (j && typeof j.avg === 'number') serverRatings[scene] = { avg: j.avg, count: j.count, mine: stars };
+  } catch {}
 
   paint();
   if (window.onRatingsChanged) window.onRatingsChanged();
 };
 
+// MP4 / Video export (ONLY for logged-in users!)
+let isRecording = false;
+window.downloadVideo = function () {
+  if (!user) { toast('MP4 yuklab olish uchun avval kiring yoki ro‘yxatdan o‘ting.'); return showAuth(); }
+  if (isRecording) return;
+  const btn = document.getElementById('mp4Btn');
+  let canvas = null;
+  try {
+    canvas = frame.contentDocument && frame.contentDocument.querySelector('canvas');
+  } catch {}
+  if (!canvas || !canvas.captureStream || typeof MediaRecorder === 'undefined') {
+    toast('Brauzeringiz video yozishni qo‘llab-quvvatlamaydi.');
+    return;
+  }
+  const mimeCandidates = [
+    'video/mp4;codecs=avc1.42E01E',
+    'video/mp4',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm'
+  ];
+  const mime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+  const isMp4 = mime.startsWith('video/mp4');
+  const ext = isMp4 ? 'mp4' : 'webm';
+  const stream = canvas.captureStream(30);
+  let rec;
+  try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6000000 } : { videoBitsPerSecond: 6000000 }); }
+  catch { rec = new MediaRecorder(stream); }
+
+  const chunks = [];
+  isRecording = true;
+  if (btn) { btn.classList.add('rec'); btn.disabled = true; }
+  let left = 6;
+  const tick = () => { if (btn) btn.textContent = `● ${left}s…`; };
+  tick();
+  const iv = setInterval(() => { left--; if (left > 0) tick(); }, 1000);
+
+  rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  rec.onstop = () => {
+    clearInterval(iv);
+    isRecording = false;
+    stream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(chunks, { type: rec.mimeType || (isMp4 ? 'video/mp4' : 'video/webm') });
+    const rawName = (el('name').textContent || 'zarralar').split('·')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zarralar';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${rawName}.${ext}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    if (btn) { btn.classList.remove('rec'); btn.disabled = false; btn.textContent = '↓ MP4'; }
+    toast(isMp4 ? 'MP4 video yuklab olindi!' : 'Video yuklab olindi (.webm — brauzer MP4 yozishni qo‘llamaydi).');
+  };
+  rec.start();
+  setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, 6000);
+};
+
 function paint() {
   el('account').textContent = user ? '@' + user.name : 'Kirish';
-  // Update gallery card rating chips
+  const adminBtn = document.getElementById('adminNav');
+  if (adminBtn) adminBtn.hidden = !isAdmin();
+
   for (const chip of document.querySelectorAll('.rate-chip')) {
     const scene = chip.dataset.scene;
     const info = window.getRatingInfo(scene);
@@ -101,7 +174,18 @@ function paint() {
       ? `<b>★</b> ${info.avg.toFixed(1)} <span style="opacity:.68;font-weight:400">(${info.count})</span>`
       : `☆ Baholash`;
   }
-  // Update modal 5-star bar
+  for (const sc of document.querySelectorAll('.save-chip')) {
+    const on = window.isSceneSaved(sc.dataset.scene);
+    sc.classList.toggle('on', on);
+    sc.textContent = on ? '♥' : '♡';
+    sc.title = on ? 'Saqlangan' : 'Saqlash';
+  }
+  const modalSave = document.getElementById('modalSave');
+  if (modalSave) {
+    const on = window.isSceneSaved(current());
+    modalSave.classList.toggle('on', on);
+    modalSave.textContent = on ? '♥ Saqlangan' : '♡ Saqlash';
+  }
   const bar = document.getElementById('modalStars');
   if (bar) {
     const info = window.getRatingInfo(current());
@@ -117,23 +201,28 @@ function paint() {
   el('commentLink').textContent = 'Izohlar ' + (counts[current()] || 0);
 }
 
-// Inline card rating popover
 let openPop = null;
 function closePop() { if (openPop) { openPop.remove(); openPop = null; } }
 document.addEventListener('click', e => {
   const starBtn = e.target.closest('.rate-pop button');
   if (starBtn) {
     e.preventDefault(); e.stopPropagation();
-    const pop = starBtn.closest('.rate-pop');
-    const scene = pop.dataset.scene;
+    const scene = starBtn.closest('.rate-pop').dataset.scene;
     const val = Number(starBtn.dataset.val);
     closePop();
     window.submitRating(scene, val);
     return;
   }
+  const saveBtn = e.target.closest('.save-chip');
+  if (saveBtn) {
+    e.preventDefault(); e.stopPropagation();
+    window.toggleSaved(saveBtn.dataset.scene);
+    return;
+  }
   const chip = e.target.closest('.rate-chip');
   if (chip) {
     e.preventDefault(); e.stopPropagation();
+    if (!user) { toast('Baholash uchun avval hisobingizga kiring.'); return showAuth(); }
     const same = openPop && openPop.dataset.scene === chip.dataset.scene;
     closePop();
     if (same) return;
@@ -144,9 +233,7 @@ document.addEventListener('click', e => {
     pop.dataset.scene = scene;
     for (let s = 1; s <= 5; s++) {
       const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.val = s;
-      b.textContent = '★';
+      b.type = 'button'; b.dataset.val = s; b.textContent = '★';
       b.setAttribute('aria-label', `${s} yulduz`);
       if (s <= (info.mine || 0)) b.classList.add('on');
       pop.append(b);
@@ -158,9 +245,7 @@ document.addEventListener('click', e => {
   if (openPop && !e.target.closest('.rate-pop')) closePop();
 
   const modalSt = e.target.closest('#modalStars .st');
-  if (modalSt) {
-    window.submitRating(current(), Number(modalSt.dataset.val));
-  }
+  if (modalSt) window.submitRating(current(), Number(modalSt.dataset.val));
 });
 document.addEventListener('mouseover', e => {
   const st = e.target.closest('#modalStars .st');
@@ -170,9 +255,7 @@ document.addEventListener('mouseover', e => {
 });
 document.addEventListener('mouseout', e => {
   const bar = e.target.closest('#modalStars');
-  if (bar && !bar.contains(e.relatedTarget)) {
-    bar.querySelectorAll('.st').forEach(b => b.classList.remove('hov'));
-  }
+  if (bar && !bar.contains(e.relatedTarget)) bar.querySelectorAll('.st').forEach(b => b.classList.remove('hov'));
 });
 
 async function refresh() {
@@ -180,9 +263,7 @@ async function refresh() {
   user = r.me || null;
   stats = Object.fromEntries((r.stats || []).map(s => [s.scene, s]));
   counts = Object.fromEntries((r.counts || []).map(s => [s.scene, s.n]));
-  if (Array.isArray(r.ratings)) {
-    serverRatings = Object.fromEntries(r.ratings.map(x => [x.scene, x]));
-  }
+  if (Array.isArray(r.ratings)) serverRatings = Object.fromEntries(r.ratings.map(x => [x.scene, x]));
   paint();
   if (window.onRatingsChanged) window.onRatingsChanged();
 }
@@ -194,7 +275,10 @@ function showAuth(create = false) {
   el('changeAuth').textContent = create ? 'Hisobim bor · Kirish' : 'Ro‘yxatdan o‘tish';
   el('repeat').hidden = !create; el('again').required = create;
   el('password').autocomplete = create ? 'new-password' : 'current-password';
-  el('activity').textContent = Object.keys(myRatings).length + ' ta sahnani baholagansiz.';
+  if (user) {
+    const savedN = (allSaved[user.name.toLowerCase()] || []).length;
+    el('activity').textContent = `${savedN} ta sahna saqlangan.`;
+  }
   if (!el('auth').open) el('auth').showModal();
 }
 el('account').onclick = () => showAuth();
@@ -264,6 +348,10 @@ const comments = thread(el('comments'), false), chatFeed = thread(el('chat'), tr
 function poll() { if (document.hidden) return; if (el('chat').open) chatFeed(); else if (v.open) comments(); }
 window.updateThread = () => { paint(); if (v.open) { v.scrollTop = 0; comments(true); } };
 window.paint = paint;
+window.requireAuth = showAuth;
+window.isLoggedIn = () => !!user;
+el('modalSave')?.addEventListener('click', () => window.toggleSaved(current()));
+el('mp4Btn')?.addEventListener('click', () => window.downloadVideo());
 el('commentLink').onclick = () => el('comments').scrollIntoView({ behavior: 'smooth' });
 el('chatOpen').onclick = () => { el('chat').showModal(); chatFeed(true); };
 window.updateThread(); refresh().catch(e => { el('account').title = e.message; });
