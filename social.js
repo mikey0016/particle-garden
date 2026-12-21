@@ -70,13 +70,21 @@ window.submitRating = async function (scene, stars) {
   const labels = ['', 'Yomon', 'O‘rtacha', 'Yaxshi', 'Juda zo‘r', 'A’lo!'];
   toast(`★ ${stars}/5 — ${labels[stars]}`);
 
-  // Also sync to backend server if available (works cleanly if garden.php supports 'rate')
-  try {
-    const r = await api('rate', { scene, stars });
-    if (r && typeof r.avg === 'number') {
-      serverRatings[scene] = { avg: r.avg, count: r.count, mine: stars };
-    }
-  } catch {}
+  // Sync to backend server silently when logged in (works cleanly once garden.php supports 'rate')
+  if (user) {
+    try {
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op: 'rate', token: sessionStorage.getItem(sessionKey) || '', scene, stars }),
+        signal: AbortSignal.timeout(8000)
+      });
+      const j = await r.json().catch(() => ({}));
+      if (j && typeof j.avg === 'number') {
+        serverRatings[scene] = { avg: j.avg, count: j.count, mine: stars };
+      }
+    } catch {}
+  }
 
   paint();
   if (window.onRatingsChanged) window.onRatingsChanged();
